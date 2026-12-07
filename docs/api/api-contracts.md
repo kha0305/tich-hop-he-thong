@@ -37,7 +37,7 @@ Mọi dịch vụ khi trả lỗi `4xx`/`5xx` bắt buộc trả về JSON thố
 | `409` | `INSUFFICIENT_STOCK` / `DUPLICATE_IDEMPOTENCY_KEY` | Hết hàng hoặc xung đột thao tác lặp lại |
 | `422` | `AI_MAPPING_UNPARSEABLE` | Payload POS đầu vào không hợp lệ, không bóc tách được |
 | `429` | `RATE_LIMIT_EXCEEDED` | Vượt quá giới hạn request tại Kong Gateway |
-| `503` | `UPSTREAM_UNAVAILABLE` | Hệ thống đích tạm ngừng hoặc quá `timeout` |
+| `503` | `UPSTREAM_UNAVAILABLE` / `BROKER_UNAVAILABLE` | Hệ thống đích hoặc RabbitMQ tạm ngừng, quá `timeout` |
 
 ---
 
@@ -48,8 +48,9 @@ Mọi dịch vụ khi trả lỗi `4xx`/`5xx` bắt buộc trả về JSON thố
 | --- | --- | --- | --- | --- |
 | Auth | `POST /api/v1/auth/token` | Đồng bộ | `< 100ms` | Cấp JWT Token để test qua Kong Gateway |
 | Experience/Process | `GET /api/v1/products/{sku}/stock` | Đồng bộ | Timeout `1.5s`, SLA `< 200ms` | Tra cứu tồn kho real-time qua WMS, bật Rate Limit |
-| Experience/Process | `POST /api/v1/orders` | Bán đồng bộ (`202`) | SLA `< 50ms` sau check kho | Kiểm tra nhanh kho, lưu đơn, phát `order.created` |
-| Experience/Process | `GET /api/v1/orders/{order_id}` | Đồng bộ | `< 100ms` | Xem trạng thái xử lý đơn hàng |
+| Experience/Process | `POST /api/v1/orders` | Bán đồng bộ (`202`) | SLA `< 50ms` sau giữ hàng | Giữ hàng nguyên tử qua WMS, lưu đơn, phát `order.created` |
+| Experience/Process | `GET /api/v1/orders/stats` | Đồng bộ | `< 100ms` | Thống kê số đơn theo trạng thái và theo phút cho Dashboard |
+| Experience/Process | `GET /api/v1/orders/{order_id}` | Đồng bộ | `< 100ms` | Xem và đồng bộ trạng thái xử lý đơn hàng |
 | Process Batch | `POST /api/v1/catalog/sync-batch` | Batch API | Timeout `5s` / lô 100 SP | Đồng bộ từng lô 100 sản phẩm tới 15 E-commerce |
 | AI Service | `POST /api/v1/ai/map-pos` | Đồng bộ | Timeout `5s` + fallback | Chuyển POS JSON/XML cũ sang Canonical JSON |
 
@@ -57,8 +58,13 @@ Mọi dịch vụ khi trả lỗi `4xx`/`5xx` bắt buộc trả về JSON thố
 | Dịch vụ | Method & Path | Bảo mật | Vai trò |
 | --- | --- | --- | --- |
 | `mock-wms` | `GET /api/v1/wms/inventory/{sku}` | `X-API-Key` | Trả số lượng tồn kho từ `wms_db` |
+| `mock-wms` | `POST /api/v1/wms/inventory/reserve` | `X-API-Key` | Giữ hàng nguyên tử (`available >= qty`) tránh bán vượt |
+| `mock-wms` | `POST /api/v1/wms/inventory/release` | `X-API-Key` | Nhả hàng đã giữ khi RabbitMQ/đơn lỗi |
+| `mock-wms` | `GET /api/v1/wms/reservations/{order_id}` | `X-API-Key` | Tra cứu bản ghi giữ hàng theo mã đơn |
+| `mock-crm` | `GET /api/v1/crm/customers/{customer_id}` | `X-API-Key` | Tra cứu thông tin và điểm thưởng khách hàng |
 | `mock-crm` | `PUT /api/v1/crm/customers/{customer_id}/points` | `X-API-Key` | Cộng điểm thưởng cho khách hàng trong `crm_db` |
 | `mock-tms` | `POST /api/v1/tms/shipments` | `X-API-Key` | Tạo vận đơn `PENDING_PICKUP` trong `tms_db` |
+| `mock-tms` | `GET /api/v1/tms/shipments/{order_id}` | `X-API-Key` | Tra cứu vận đơn theo `order_id` hoặc `shipment_id` |
 
 ---
 

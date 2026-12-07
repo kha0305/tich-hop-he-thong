@@ -41,6 +41,11 @@ psql -v ON_ERROR_STOP=1 --username "order_user" --dbname "order_db" <<-EOSQL
         correlation_id VARCHAR(128) NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS order_processed_events (
+        event_id VARCHAR(128) PRIMARY KEY,
+        order_id VARCHAR(64) NOT NULL,
+        processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 EOSQL
 
 psql -v ON_ERROR_STOP=1 --username "wms_user" --dbname "wms_db" <<-EOSQL
@@ -51,6 +56,16 @@ psql -v ON_ERROR_STOP=1 --username "wms_user" --dbname "wms_db" <<-EOSQL
         available_quantity INT NOT NULL CHECK (available_quantity >= 0),
         reserved_quantity INT NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS wms_reservations (
+        id BIGSERIAL PRIMARY KEY,
+        order_id VARCHAR(64) NOT NULL,
+        sku VARCHAR(64) NOT NULL,
+        quantity INT NOT NULL CHECK (quantity >= 1),
+        status VARCHAR(16) NOT NULL DEFAULT 'RESERVED',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (order_id, sku)
     );
     CREATE TABLE IF NOT EXISTS wms_processed_events (
         event_id VARCHAR(128) PRIMARY KEY,
@@ -81,6 +96,11 @@ psql -v ON_ERROR_STOP=1 --username "crm_user" --dbname "crm_db" <<-EOSQL
         event_id VARCHAR(128) NOT NULL UNIQUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS crm_processed_events (
+        event_id VARCHAR(128) PRIMARY KEY,
+        order_id VARCHAR(64) NOT NULL,
+        processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     INSERT INTO customers (customer_id, full_name, phone, points_balance)
     VALUES
         ('CUST-8899', 'Nguyễn Văn An', '0901234567', 100),
@@ -98,5 +118,10 @@ psql -v ON_ERROR_STOP=1 --username "tms_user" --dbname "tms_db" <<-EOSQL
         status VARCHAR(32) NOT NULL DEFAULT 'PENDING_PICKUP',
         event_id VARCHAR(128) NOT NULL UNIQUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS tms_processed_events (
+        event_id VARCHAR(128) PRIMARY KEY,
+        order_id VARCHAR(64) NOT NULL,
+        processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 EOSQL

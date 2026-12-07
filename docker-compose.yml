@@ -61,6 +61,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
       ENABLE_CONSUMER: "true"
+      ALLOW_TEST_ENDPOINTS: ${ALLOW_TEST_ENDPOINTS:-true}
     ports:
       - "8001:8001"
     depends_on:
@@ -87,6 +88,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
       ENABLE_CONSUMER: "true"
+      ALLOW_TEST_ENDPOINTS: ${ALLOW_TEST_ENDPOINTS:-true}
     ports:
       - "8002:8002"
     depends_on:
@@ -113,6 +115,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
       ENABLE_CONSUMER: "true"
+      ALLOW_TEST_ENDPOINTS: ${ALLOW_TEST_ENDPOINTS:-true}
     ports:
       - "8003:8003"
     depends_on:
@@ -138,6 +141,8 @@ services:
       DATABASE_URL: postgresql://order_user:${ORDER_DB_PASSWORD:-replace_with_order_db_password}@postgres:5432/order_db
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
       WMS_BASE_URL: http://mock-wms:8001
+      CRM_BASE_URL: http://mock-crm:8002
+      TMS_BASE_URL: http://mock-tms:8003
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
       JWT_SECRET: ${JWT_SECRET:-replace_with_random_32char_jwt_secret}
       AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:-ecommerce-web-01}
@@ -184,8 +189,66 @@ services:
     depends_on:
       integration-service:
         condition: service_healthy
+      ai-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ./src/ai-service
+      dockerfile: Dockerfile
+    container_name: abc-ai-service
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8004:8004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  dashboard-service:
+    build:
+      context: ./src/dashboard-service
+      dockerfile: Dockerfile
+    container_name: abc-dashboard-service
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      GATEWAY_URL: http://kong-gateway:8000
+      INTEGRATION_URL: http://integration-service:4000
+      WMS_URL: http://mock-wms:8001
+      CRM_URL: http://mock-crm:8002
+      TMS_URL: http://mock-tms:8003
+      AI_SERVICE_URL: http://ai-service:8004
+      RABBITMQ_API: http://rabbitmq:15672/api
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_PASS: ${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:-ecommerce-web-01}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-replace_with_client_secret}
+    ports:
+      - "3000:3000"
+    depends_on:
+      kong-gateway:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=2)"]
       interval: 10s
       timeout: 5s
       retries: 5

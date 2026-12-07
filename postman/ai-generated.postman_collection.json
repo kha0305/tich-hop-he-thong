@@ -1,0 +1,582 @@
+{
+  "info": {
+    "name": "ABC Retail AI Generated Tests (rule-fallback)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /api/v1/auth/token - Cấp JWT Token cho client kênh bán hàng / Postman test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/auth/token",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "token"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/orders - Tạo đơn hàng mới (Đồng bộ kiểm tra tồn kho + Bất đồng bộ qua RabbitMQ)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/orders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/orders/stats - Thống kê đơn hàng theo trạng thái và theo phút (phục vụ Dashboard)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/orders/stats",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders",
+            "stats"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/orders/{order_id} - Tra cứu trạng thái đơn hàng theo mã đơn",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/orders/{order_id}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders",
+            "{order_id}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/products/{sku}/stock - Tra cứu tồn kho theo thời gian thực (Synchronous < 200ms, Rate Limited)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/products/{sku}/stock",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "{sku}",
+            "stock"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/catalog/sync-batch - Nhận một lô tối đa 100 sản phẩm từ Batch Job đồng bộ cuối ngày",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/catalog/sync-batch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "catalog",
+            "sync-batch"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/wms/inventory/{sku} - WMS System API - Lấy tồn kho nội bộ theo SKU",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/wms/inventory/{sku}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "wms",
+            "inventory",
+            "{sku}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/wms/inventory/reserve - WMS System API - Giữ hàng nguyên tử (tránh overselling)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/wms/inventory/reserve",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "wms",
+            "inventory",
+            "reserve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/wms/inventory/release - WMS System API - Nhả hàng đã giữ khi đơn/broker lỗi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/wms/inventory/release",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "wms",
+            "inventory",
+            "release"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/wms/reservations/{order_id} - WMS System API - Tra cứu trạng thái giữ hàng theo mã đơn",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/wms/reservations/{order_id}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "wms",
+            "reservations",
+            "{order_id}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/tms/shipments - TMS System API - Tạo vận đơn giao hàng nội bộ",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/tms/shipments",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tms",
+            "shipments"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/tms/shipments/{order_id} - TMS System API - Tra cứu vận đơn theo mã đơn hoặc mã vận đơn",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/tms/shipments/{order_id}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tms",
+            "shipments",
+            "{order_id}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/crm/customers/{customer_id} - CRM System API - Tra cứu thông tin và điểm thưởng khách hàng",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/crm/customers/{customer_id}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "crm",
+            "customers",
+            "{customer_id}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "PUT /api/v1/crm/customers/{customer_id}/points - CRM System API - Cập nhật điểm thưởng khách hàng nội bộ",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/crm/customers/{customer_id}/points",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "crm",
+            "customers",
+            "{customer_id}",
+            "points"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET /api/v1/ai/mapping - Lấy bảng ánh xạ trường POS cũ và mô hình Canonical chuẩn",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/ai/mapping",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ai",
+            "mapping"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/v1/ai/map-pos - Chuyển đổi payload POS cũ (JSON/XML) sang Canonical Data Model",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Phản hồi không lỗi 5xx', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/ai/map-pos",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ai",
+            "map-pos"
+          ]
+        }
+      }
+    }
+  ]
+}

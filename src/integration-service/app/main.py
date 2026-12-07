@@ -14,7 +14,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.broker import publish_order_created
-from app.db import check_db_health, find_order_by_idempotency, get_order_by_id, save_order, utc_now_iso
+from app.db import (
+    check_db_health,
+    find_order_by_idempotency,
+    get_order_by_id,
+    get_order_stats,
+    save_order,
+    update_order_status,
+    utc_now_iso,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("integration-service")
@@ -131,17 +139,42 @@ def get_product_stock(sku: str, request: Request):
     return stock
 
 
-def check_items_in_stock(client: httpx.Client, items: list[OrderItemRequest], trace_id: str) -> JSONResponse | None:
-    for item in items:
-        try:
-            status, stock = fetch_wms_stock(client, item.sku, trace_id)
-        except httpx.HTTPError:
-            return error_response(503, "UPSTREAM_UNAVAILABLE", "Không thể kiểm tra tồn kho tại WMS.", trace_id)
-        if status == 404 or not stock:
-            return error_response(404, "RESOURCE_NOT_FOUND", f"Không tìm thấy SKU {item.sku}.", trace_id)
-        if int(stock["available_quantity"]) < item.quantity:
-            return error_response(409, "INSUFFICIENT_STOCK", f"Sản phẩm {item.sku} không đủ tồn kho.", trace_id)
-    return None
+def reserve_wms_stock(
+    client: httpx.Client,
+    order_id: str,
+    items: list[OrderItemRequest],
+    trace_id: str,
+) -> JSONResponse | None:
+    wms_url = os.environ.get("WMS_BASE_URL", "http://mock-wms:8001")
+    api_key = os.environ.get("INTERNAL_API_KEY", "")
+    payload = {"order_id": order_id, "items": [{"sku": i.sku, "quantity": i.quantity} for i in items]}
+    try:
+        resp = client.post(
+            f"{wms_url}/api/v1/wms/inventory/reserve",
+            json=payload,
+            headers={"X-API-Key": api_key, "X-Correlation-ID": trace_id},
+        )
+    except httpx.HTTPError:
+        return error_response(503, "UPSTREAM_UNAVAILABLE", "Không thể kết nối Mock WMS để giữ hàng.", trace_id)
+    if resp.status_code == 200:
+        return None
+    body = resp.json() if resp.content else {}
+    if resp.status_code in (404, 409):
+        return error_response(resp.status_code, body.get("error_code", "WMS_ERROR"), body.get("message", "Lỗi giữ hàng WMS."), trace_id)
+    return error_response(503, "UPSTREAM_UNAVAILABLE", "Mock WMS trả về lỗi khi giữ hàng.", trace_id)
+
+
+def release_wms_stock(client: httpx.Client, order_id: str, trace_id: str) -> None:
+    wms_url = os.environ.get("WMS_BASE_URL", "http://mock-wms:8001")
+    api_key = os.environ.get("INTERNAL_API_KEY", "")
+    try:
+        client.post(
+            f"{wms_url}/api/v1/wms/inventory/release",
+            json={"order_id": order_id},
+            headers={"X-API-Key": api_key, "X-Correlation-ID": trace_id},
+        )
+    except httpx.HTTPError as exc:
+        logger.warning("Failed releasing WMS stock order_id=%s trace_id=%s err=%s", order_id, trace_id, exc)
 
 
 @app.post("/api/v1/orders", status_code=202)
@@ -162,7 +195,7 @@ def create_order(
             "trace_id": existing["correlation_id"],
             "accepted_at": existing["created_at"],
         }
-    stock_error = check_items_in_stock(request.app.state.http_client, payload.items, trace_id)
+    stock_error = reserve_wms_stock(request.app.state.http_client, order_id, payload.items, trace_id)
     if stock_error:
         return stock_error
     order_data = {
@@ -192,6 +225,8 @@ def create_order(
         )
     except Exception as exc:
         logger.error("Failed to publish order.created trace_id=%s err=%s", trace_id, exc)
+        release_wms_stock(request.app.state.http_client, order_id, trace_id)
+        update_order_status(order_id, "FAILED")
         return error_response(503, "BROKER_UNAVAILABLE", "Không thể đẩy sự kiện đơn hàng lên RabbitMQ.", trace_id)
     return {
         "order_id": saved["order_id"],
@@ -202,10 +237,35 @@ def create_order(
     }
 
 
+@app.get("/api/v1/orders/stats")
+def order_stats():
+    return get_order_stats()
+
+
+def _sync_live_order_status(client: httpx.Client, order: dict, trace_id: str) -> dict:
+    if order["status"] != "ACCEPTED":
+        return order
+    headers = {"X-API-Key": os.environ.get("INTERNAL_API_KEY", ""), "X-Correlation-ID": trace_id}
+    wms_url = os.environ.get("WMS_BASE_URL", "http://mock-wms:8001")
+    tms_url = os.environ.get("TMS_BASE_URL", "http://mock-tms:8003")
+    try:
+        wms_resp = client.get(f"{wms_url}/api/v1/wms/reservations/{order['order_id']}", headers=headers)
+        tms_resp = client.get(f"{tms_url}/api/v1/tms/shipments/{order['order_id']}", headers=headers)
+    except httpx.HTTPError:
+        return order
+    reservations = wms_resp.json().get("reservations", []) if wms_resp.status_code == 200 else []
+    wms_done = bool(reservations) and all(r.get("status") == "CONFIRMED" for r in reservations)
+    if wms_done and tms_resp.status_code == 200:
+        update_order_status(order["order_id"], "CONFIRMED")
+        order["status"] = "CONFIRMED"
+        order["shipment"] = tms_resp.json()
+    return order
+
+
 @app.get("/api/v1/orders/{order_id}")
 def get_order(order_id: str, request: Request):
     trace_id = get_trace_id(request)
     order = get_order_by_id(order_id)
     if not order:
         return error_response(404, "RESOURCE_NOT_FOUND", f"Không tìm thấy đơn hàng {order_id}.", trace_id)
-    return order
+    return _sync_live_order_status(request.app.state.http_client, order, trace_id)

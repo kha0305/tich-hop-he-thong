@@ -423,6 +423,18 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/v1/orders/stats:
+    get:
+      tags: [Experience & Process APIs]
+      summary: Thống kê đơn hàng theo trạng thái và theo phút (phục vụ Dashboard)
+      security:
+        - BearerJWT: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Số liệu tổng hợp đơn hàng trong 15 phút gần nhất
+
   /api/v1/orders/{order_id}:
     get:
       tags: [Experience & Process APIs]
@@ -538,6 +550,50 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/v1/wms/inventory/reserve:
+    post:
+      tags: [System APIs]
+      summary: WMS System API - Giữ hàng nguyên tử (tránh overselling)
+      security:
+        - InternalApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Giữ hàng thành công
+        "404":
+          description: Không tìm thấy SKU
+        "409":
+          description: Không đủ tồn kho (INSUFFICIENT_STOCK)
+
+  /api/v1/wms/inventory/release:
+    post:
+      tags: [System APIs]
+      summary: WMS System API - Nhả hàng đã giữ khi đơn/broker lỗi
+      security:
+        - InternalApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Nhả hàng thành công
+
+  /api/v1/wms/reservations/{order_id}:
+    get:
+      tags: [System APIs]
+      summary: WMS System API - Tra cứu trạng thái giữ hàng theo mã đơn
+      security:
+        - InternalApiKey: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Danh sách giữ hàng của đơn
+
   /api/v1/tms/shipments:
     post:
       tags: [System APIs]
@@ -561,6 +617,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/tms/shipments/{order_id}:
+    get:
+      tags: [System APIs]
+      summary: TMS System API - Tra cứu vận đơn theo mã đơn hoặc mã vận đơn
+      security:
+        - InternalApiKey: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thông tin vận đơn
+        "404":
+          description: Không tìm thấy vận đơn
+
+  /api/v1/crm/customers/{customer_id}:
+    get:
+      tags: [System APIs]
+      summary: CRM System API - Tra cứu thông tin và điểm thưởng khách hàng
+      security:
+        - InternalApiKey: []
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thông tin khách hàng và điểm thưởng
+        "404":
+          description: Không tìm thấy khách hàng
 
   /api/v1/crm/customers/{customer_id}/points:
     put:
@@ -590,6 +682,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/ai/mapping:
+    get:
+      tags: [AI Service]
+      summary: Lấy bảng ánh xạ trường POS cũ và mô hình Canonical chuẩn
+      security:
+        - BearerJWT: []
+      responses:
+        "200":
+          description: Bảng ánh xạ và schema chuẩn
 
   /api/v1/ai/map-pos:
     post:

@@ -95,3 +95,38 @@ def get_order_by_id(order_id: str) -> dict | None:
             order["items"] = cur.fetchall()
     order["created_at"] = order["created_at"].astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return order
+
+
+def update_order_status(order_id: str, status: str) -> None:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE orders SET status = %s WHERE order_id = %s", (status, order_id))
+        conn.commit()
+
+
+def get_order_stats(minutes: int = 15) -> dict:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT status, COUNT(*)::int AS count FROM orders GROUP BY status")
+            by_status = {row["status"]: row["count"] for row in cur.fetchall()}
+            cur.execute(
+                """
+                SELECT to_char(date_trunc('minute', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:00"Z"') AS minute,
+                       COUNT(*)::int AS count
+                FROM orders
+                WHERE created_at >= NOW() - (%s || ' minutes')::interval
+                GROUP BY 1
+                ORDER BY 1
+                """,
+                (minutes,),
+            )
+            per_minute = cur.fetchall()
+    return {
+        "total": sum(by_status.values()),
+        "by_status": {
+            "ACCEPTED": by_status.get("ACCEPTED", 0),
+            "CONFIRMED": by_status.get("CONFIRMED", 0),
+            "FAILED": by_status.get("FAILED", 0),
+        },
+        "per_minute": per_minute,
+    }

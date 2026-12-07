@@ -87,9 +87,34 @@ class MockServicesTests(unittest.TestCase):
             self.assertEqual(ok.status_code, 200)
             self.assertEqual(ok.json()["available_quantity"], 100)
 
+    def test_mock_wms_reserve_release_and_reservations(self) -> None:
+        wms_main = load_service_module("mock-wms")
+        with (
+            patch.object(wms_main, "reserve_stock_atomic", side_effect=[("RESERVED", None), ("INSUFFICIENT_STOCK", "SKU-ITEM-A"), ("NOT_FOUND", "SKU-404")]),
+            patch.object(wms_main, "release_stock_for_order", return_value=1),
+            patch.object(wms_main, "fetch_reservations_by_order", return_value=[{"sku": "SKU-ITEM-A", "quantity": 2, "status": "RESERVED"}]),
+            TestClient(wms_main.app) as client,
+        ):
+            headers = {"X-API-Key": "test-internal-key"}
+            body = {"order_id": "ORD-1", "items": [{"sku": "SKU-ITEM-A", "quantity": 2}]}
+            self.assertEqual(client.post("/api/v1/wms/inventory/reserve", json=body, headers=headers).status_code, 200)
+            conflict = client.post("/api/v1/wms/inventory/reserve", json=body, headers=headers)
+            self.assertEqual(conflict.status_code, 409)
+            self.assertEqual(conflict.json()["error_code"], "INSUFFICIENT_STOCK")
+            self.assertEqual(client.post("/api/v1/wms/inventory/reserve", json=body, headers=headers).status_code, 404)
+            released = client.post("/api/v1/wms/inventory/release", json={"order_id": "ORD-1"}, headers=headers)
+            self.assertEqual(released.json()["released"], 1)
+            resv = client.get("/api/v1/wms/reservations/ORD-1", headers=headers)
+            self.assertEqual(len(resv.json()["reservations"]), 1)
+
     def test_mock_crm_points_update(self) -> None:
         crm_main = load_service_module("mock-crm")
         with (
+            patch.object(
+                crm_main,
+                "fetch_customer_by_id",
+                return_value={"customer_id": "CUST-8899", "full_name": "Nguyễn Văn An", "points_balance": 100},
+            ),
             patch.object(
                 crm_main,
                 "add_points_idempotent",
@@ -97,6 +122,9 @@ class MockServicesTests(unittest.TestCase):
             ),
             TestClient(crm_main.app) as client,
         ):
+            cust = client.get("/api/v1/crm/customers/CUST-8899", headers={"X-API-Key": "test-internal-key"})
+            self.assertEqual(cust.status_code, 200)
+            self.assertEqual(cust.json()["points_balance"], 100)
             res = client.put(
                 "/api/v1/crm/customers/CUST-8899/points",
                 json={"order_id": "ORD-1", "points_delta": 30, "event_id": "evt-1"},
@@ -110,11 +138,18 @@ class MockServicesTests(unittest.TestCase):
         with (
             patch.object(
                 tms_main,
+                "fetch_shipment_by_order",
+                return_value={"shipment_id": "SHP-001", "order_id": "ORD-1", "status": "PENDING_PICKUP"},
+            ),
+            patch.object(
+                tms_main,
                 "create_shipment_idempotent",
                 return_value={"shipment_id": "SHP-001", "order_id": "ORD-1", "status": "PENDING_PICKUP"},
             ),
             TestClient(tms_main.app) as client,
         ):
+            got = client.get("/api/v1/tms/shipments/ORD-1", headers={"X-API-Key": "test-internal-key"})
+            self.assertEqual(got.status_code, 200)
             res = client.post(
                 "/api/v1/tms/shipments",
                 json={"order_id": "ORD-1", "store_id": "STORE-015", "customer_id": "CUST-8899", "event_id": "evt-1"},
@@ -125,12 +160,19 @@ class MockServicesTests(unittest.TestCase):
 
     def test_integration_service_token_stock_and_order(self) -> None:
         int_main = load_service_module("integration-service")
-        mock_wms_transport = httpx.MockTransport(
-            lambda req: httpx.Response(200, json={"sku": "SKU-ITEM-A", "available_quantity": 100, "in_stock": True})
-        )
+
+        def _wms_handler(req: httpx.Request) -> httpx.Response:
+            if req.url.path.endswith("/reserve"):
+                return httpx.Response(200, json={"reserved": True, "order_id": "ORD-2026-001"})
+            if req.url.path.endswith("/release"):
+                return httpx.Response(200, json={"released": 1, "order_id": "ORD-2026-001"})
+            return httpx.Response(200, json={"sku": "SKU-ITEM-A", "available_quantity": 100, "in_stock": True})
+
+        mock_wms_transport = httpx.MockTransport(_wms_handler)
         with (
             patch.object(int_main, "check_db_health", return_value=True),
             patch.object(int_main, "find_order_by_idempotency", return_value=None),
+            patch.object(int_main, "get_order_stats", return_value={"total": 1, "by_status": {"ACCEPTED": 1, "CONFIRMED": 0, "FAILED": 0}, "per_minute": []}),
             patch.object(
                 int_main,
                 "save_order",
@@ -193,6 +235,76 @@ class MockServicesTests(unittest.TestCase):
             self.assertEqual(order_res.status_code, 202)
             self.assertEqual(order_res.json()["status"], "ACCEPTED")
             pub_mock.assert_called_once()
+
+            stats_res = client.get("/api/v1/orders/stats")
+            self.assertEqual(stats_res.status_code, 200)
+            self.assertEqual(stats_res.json()["total"], 1)
+
+    def test_integration_service_broker_failure_releases_stock_and_marks_failed(self) -> None:
+        int_main = load_service_module("integration-service")
+        seen_paths: list[str] = []
+
+        def _wms_handler(req: httpx.Request) -> httpx.Response:
+            seen_paths.append(req.url.path)
+            if req.url.path.endswith("/reserve"):
+                return httpx.Response(200, json={"reserved": True, "order_id": "ORD-FAIL-1"})
+            return httpx.Response(200, json={"released": 1, "order_id": "ORD-FAIL-1"})
+
+        with (
+            patch.object(int_main, "find_order_by_idempotency", return_value=None),
+            patch.object(
+                int_main,
+                "save_order",
+                return_value={
+                    "order_id": "ORD-FAIL-1",
+                    "status": "ACCEPTED",
+                    "correlation_id": "trace-2",
+                    "created_at": "2026-12-07T08:30:00Z",
+                },
+            ),
+            patch.object(int_main, "publish_order_created", side_effect=RuntimeError("broker down")),
+            patch.object(int_main, "update_order_status") as status_mock,
+            TestClient(int_main.app) as client,
+        ):
+            int_main.app.state.http_client.close()
+            int_main.app.state.http_client = httpx.Client(transport=httpx.MockTransport(_wms_handler), timeout=1.5)
+            res = client.post(
+                "/api/v1/orders",
+                json={
+                    "order_id": "ORD-FAIL-1",
+                    "customer_id": "CUST-8899",
+                    "store_id": "STORE-015",
+                    "items": [{"sku": "SKU-ITEM-A", "quantity": 1, "unit_price": 150000}],
+                    "total_amount": 150000,
+                    "payment_status": "PAID",
+                },
+            )
+            self.assertEqual(res.status_code, 503)
+            self.assertEqual(res.json()["error_code"], "BROKER_UNAVAILABLE")
+            self.assertEqual(seen_paths, ["/api/v1/wms/inventory/reserve", "/api/v1/wms/inventory/release"])
+            status_mock.assert_called_once_with("ORD-FAIL-1", "FAILED")
+
+    def test_consumer_retry_three_times_then_dlq(self) -> None:
+        wms_main = load_service_module("mock-wms")
+        from app.consumer import DLX_NAME, QUEUE_NAME, retry_or_dlq
+
+        published: list[tuple[str, str, dict]] = []
+
+        class _FakeChannel:
+            def basic_publish(self, exchange, routing_key, body, properties):
+                published.append((exchange, routing_key, properties["headers"]))
+
+        ch = _FakeChannel()
+        props_0 = types.SimpleNamespace(headers={})
+        retry_or_dlq(ch, QUEUE_NAME, props_0, b"{}", RuntimeError("db error"))
+        props_3 = types.SimpleNamespace(headers={"x-retry": 3})
+        retry_or_dlq(ch, QUEUE_NAME, props_3, b"{}", RuntimeError("db error"))
+
+        self.assertEqual(published[0], ("", QUEUE_NAME, {"x-retry": 1}))
+        self.assertEqual(published[1][0], DLX_NAME)
+        self.assertEqual(published[1][1], QUEUE_NAME)
+        self.assertEqual(published[1][2]["x-retry"], 3)
+        self.assertIn("x-error", published[1][2])
 
 
 if __name__ == "__main__":

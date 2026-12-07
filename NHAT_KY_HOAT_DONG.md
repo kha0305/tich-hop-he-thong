@@ -1,13 +1,49 @@
 # Nhật ký hoạt động — Tích Hợp Hệ Thống
 
 ## Trạng thái hiện tại (Bàn giao phiên)
-- Đang dừng ở: Đã viết xong toàn bộ mã nguồn 4 Microservices FastAPI, cấu hình PostgreSQL (`init-dbs.sh`), Kong Gateway (`kong.yml.template`), `docker-compose.yml`, `.env.example` và đạt 6/6 unit tests cho **Case Study 03**; đang tạm dừng ở **T07** (chạy `docker compose up -d --build` và kiểm tra kết nối container thật) do **Docker Desktop trên Windows chưa được bật**.
-- File đã xong: `infra/postgres/init-dbs.sh`, `infra/kong/kong.yml.template`, `src/mock-wms/**`, `src/mock-crm/**`, `src/mock-tms/**`, `src/integration-service/**`, `.gitattributes`, `.env.example`, `docker-compose.yml`, `README.md`, `tests/test_case_study_03_services.py`, `specs/002-case-study-03/{spec.md,plan.md,tasks.md}`.
-- File đang dở: Không có file code dở; chỉ còn bước chạy và kiểm chứng Docker runtime (`T07`).
-- Lỗi đang dở: `docker info` báo chưa kết nối được Docker Daemon (`npipe:////./pipe/dockerDesktopLinuxEngine`) vì Docker Desktop chưa mở.
-- Bước tiếp theo: Người dùng mở Docker Desktop, sau đó chạy `docker compose up -d --build` và kiểm tra 7 container `healthy` cùng luồng Postman/API qua cổng `8000` trước khi chuyển sang Case Study 04.
+- Đang dừng ở: Đã hoàn thành toàn bộ **Case Study 02, Case Study 03 và Case Study 04 (`T01`–`T06`)**. Toàn bộ `9/9` container trên Docker Compose đang chạy ở trạng thái `healthy`, đạt `18/18` kiểm thử (unit + E2E thật qua Kong & Dashboard), kiểm thử giao diện CEO Dashboard bằng Chrome headless (`0` lỗi console `SEVERE`, không tràn layout ở desktop/mobile) và xuất báo cáo `docs/test-report/TEST-REPORT.md`.
+- File đã xong: Toàn bộ `src/{integration-service,mock-wms,mock-crm,mock-tms,ai-service,dashboard-service}/**`, `infra/**`, `scripts/{convert_docs.py,reset-db.ps1,aiops/{testgen.py,aiops.py}}`, `tests/{test_convert_docs.py,test_case_study_03_services.py,test_case_study_04_services.py,test_e2e_docker.py}`, `docs/{architecture,api,test-report}/**`, `postman/**`, `specs/{001-case-study-02,002-case-study-03,003-case-study-04}/**`, `docker-compose.yml`, `.env.example`, `README.md`.
+- File đang dở: Không có.
+- Lỗi đang dở: Không có (2 lỗi UI phát hiện khi chạy Chrome headless đã được sửa, build lại và ghi đủ 4 mục vào `SO_TAY_KIEM_TRA_BUG.md`).
+- Bước tiếp theo: Người dùng có thể mở `http://localhost:3000` (CEO Dashboard), `http://localhost:15672` (RabbitMQ UI), nhập `GEMINI_API_KEY` vào `.env` nếu muốn dùng LLM thật thay cho fallback, hoặc yêu cầu rà soát/commit lên GitHub.
 
 ## Lịch sử hoạt động
+
+### 2026-12-07 14:51 (+07:00) — Tạo tài liệu PDF giải thích toàn bộ hệ thống (kèm sơ đồ kiến trúc và phần LLM)
+- Việc đã làm: Soạn tài liệu đầy đủ 8 phần tại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.md` (gồm Docker 9 container, từng luồng chạy, chống lỗi overselling/DLQ, phần riêng về LLM Gemini API + 4 lớp an toàn/fallback, CEO Dashboard, 4 DBs, câu hỏi bảo vệ đồ án và 2 sơ đồ kiến trúc/luồng xử lý); xuất file PDF chuẩn A4 có sơ đồ vector SVG tại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.pdf`; chuẩn bị commit và push toàn bộ mốc Case Study 03–04 lên GitHub.
+- File thay đổi: `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `GIAI_THICH_TOAN_BO_HE_THONG.pdf` xuất thành công (`456069` bytes).
+- Còn lại: Chạy test cuối và push lên nhánh `main` trên GitHub.
+
+### 2026-12-07 14:37 (+07:00) — Kích hoạt và xác minh Gemini API thật (`gemini-3-flash-preview`)
+- Việc đã làm: Khởi động lại `abc-ai-service` để nạp `GEMINI_API_KEY` từ `.env`; phát hiện `gemini-2.0-flash` bị API trả `404` nên cập nhật model mặc định sang `gemini-3-flash-preview` (hỗ trợ biến `GEMINI_MODEL`), tăng timeout và bỏ nuốt lỗi im lặng trong `mapper.py`; sửa `_load_env_key` trong `scripts/aiops/` (`if key in os.environ:`); cập nhật `SO_TAY_KIEM_TRA_BUG.md` và `docs/test-report/TEST-REPORT.md`.
+- File thay đổi: `src/ai-service/app/mapper.py`, `src/dashboard-service/app/clients.py`, `infra/kong/kong.yml.template`, `scripts/aiops/{testgen.py,aiops.py}`, `tests/test_e2e_docker.py`, `SO_TAY_KIEM_TRA_BUG.md`, `docs/test-report/TEST-REPORT.md`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `POST http://localhost:8004/api/v1/ai/map-pos` trả `200` với `mapping_source: "gemini"` (`2305ms`); `scripts/aiops/aiops.py` trả `source: "gemini"`; `RUN_E2E=1 python -m unittest discover -s tests -v` đạt `18/18` (`OK`, `9.292s`); `docker compose ps` đạt `9/9` container `healthy`.
+- Còn lại: Không còn hạng mục dang dở.
+
+### 2026-12-07 14:02 (+07:00) — Hoàn thành Case Study 04: AI Data Mapping, CEO Monitoring Dashboard, AIOps và Báo cáo Kiểm thử
+- Việc đã làm: Xây dựng `src/ai-service/` (JSON/XML POS mapping + Gemini API + rule-fallback + validate `422`), bổ sung endpoint giả lập lỗi DLQ `POST /api/v1/tms/test/fail-next` cho `src/mock-tms/`, xây dựng `src/dashboard-service/` (FastAPI + HTML/Tailwind/Chart.js + SSE `3s` + Docker Socket + RabbitMQ Management API + DLQ peek + 5 kịch bản demo), tạo `scripts/aiops/{testgen.py,aiops.py}`, mở rộng `infra/kong/kong.yml.template`, `docker-compose.yml`, `.env.example`, `docs/api/openapi.yaml`, `postman/`, `README.md`; viết `tests/test_case_study_04_services.py` và `tests/test_e2e_docker.py`; kiểm thử trình duyệt thật Chrome headless và sửa 2 lỗi UI (`sticky` header & `404 /favicon.ico`); lập `docs/test-report/TEST-REPORT.md`.
+- File thay đổi: `src/ai-service/**`, `src/dashboard-service/**`, `src/mock-tms/app/{consumer.py,main.py}`, `scripts/aiops/{testgen.py,aiops.py}`, `postman/{integration-project.postman_collection.json,ai-generated.postman_collection.json}`, `infra/kong/kong.yml.template`, `docker-compose.yml`, `.env.example`, `docs/api/openapi.yaml`, `docs/test-report/TEST-REPORT.md`, `tests/{test_case_study_04_services.py,test_e2e_docker.py}`, `specs/003-case-study-04/*`, `SO_TAY_KIEM_TRA_BUG.md`, `NHAT_KY_HOAT_DONG.md`, `README.md`.
+- Kết quả kiểm tra: `docker compose ps` đạt `9/9` container `healthy`; `RUN_E2E=1 python -m unittest discover -s tests -v` đạt `18/18` (`OK`, `5.072s`); kiểm thử Chrome headless đạt `0` lỗi console `SEVERE` và không tràn ngang trên desktop/mobile; `scripts/aiops/testgen.py` sinh `16` items; `scripts/aiops/aiops.py` chẩn đoán đúng log `abc-mock-tms`.
+- Còn lại: Không còn hạng mục code dang dở.
+
+### 2026-12-07 13:52 (+07:00) — Nghiệm thu T07 Case Study 03 trên Docker thật và lập đặc tả/kế hoạch Case Study 04
+- Việc đã làm: Tạo `.env` cục bộ; chạy `docker compose up -d --build` dựng 7 container (`abc-postgres`, `abc-rabbitmq`, `abc-mock-wms`, `abc-mock-crm`, `abc-mock-tms`, `abc-integration-service`, `abc-kong-gateway`); kiểm thử E2E qua Kong cổng `8000` (`/health`, `401` khi thiếu JWT, `200` token, tồn kho `48.4ms < 200ms`, đặt đơn `202 -> CONFIRMED`, WMS trừ kho `100 -> 98`, CRM cộng điểm `100 -> 130`, TMS `PENDING_PICKUP`, oversell `409`); kiểm thử đồng thời `10` request x `5` trên `SKU123` (tồn `30`) ra đúng `6` đơn `202` và `4` đơn `409`, tồn kho về `0`; chạy `scripts/reset-db.ps1`; cập nhật `specs/002-case-study-03/tasks.md` (`T07` xong) và lập `specs/003-case-study-04/{spec.md,plan.md}`.
+- File thay đổi: `.env` (cục bộ, ignored), `specs/002-case-study-03/tasks.md`, `specs/003-case-study-04/{spec.md,plan.md}`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `docker compose ps` đạt `7/7` container `healthy`; luồng E2E và concurrency đạt 100%; `scripts/reset-db.ps1` khôi phục dữ liệu mẫu thành công.
+- Còn lại: Chờ người dùng duyệt kế hoạch `specs/003-case-study-04/plan.md` để viết code Case Study 04.
+
+### 2026-12-07 13:42 (+07:00) — Nâng cấp Case Study 03: giữ hàng nguyên tử, Retry 3 lần trước DLQ, Saga và đồng bộ tài liệu/Postman
+- Việc đã làm: Bổ sung bảng `wms_reservations`, `order_processed_events`, `crm_processed_events`, `tms_processed_events` vào `infra/postgres/init-dbs.sh`; thêm `POST /api/v1/wms/inventory/reserve`, `/release`, `GET /api/v1/wms/reservations/{order_id}` (chống bán vượt đồng thời); cập nhật `integration-service` dùng giữ hàng nguyên tử, `channel.confirm_delivery()`, tự nhả hàng + đánh đơn `FAILED` khi broker sập (`503 BROKER_UNAVAILABLE`), bổ sung `GET /api/v1/orders/stats` và đồng bộ trạng thái `CONFIRMED`; thêm cơ chế retry `3` lần (`x-retry`) trước khi đẩy DLX cho 3 consumer (`mock-wms`, `mock-crm`, `mock-tms`) kèm xử lý `order.failed` và `GET` tra cứu khách hàng/vận đơn; tạo `scripts/reset-db.ps1`; cập nhật `docs/api/openapi.yaml`, `docs/api/api-contracts.md`, `postman/integration-project.postman_collection.json` và mở rộng `tests/test_case_study_03_services.py`.
+- File thay đổi: `infra/postgres/init-dbs.sh`, `src/mock-wms/app/{db.py,main.py,consumer.py}`, `src/mock-crm/app/{db.py,main.py,consumer.py}`, `src/mock-tms/app/{db.py,main.py,consumer.py}`, `src/integration-service/app/{broker.py,db.py,main.py}`, `docker-compose.yml`, `scripts/reset-db.ps1`, `docs/api/{openapi.yaml,api-contracts.md}`, `postman/integration-project.postman_collection.json`, `tests/test_case_study_03_services.py`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `python -m unittest discover -s tests -v` đạt `10/10` (`OK`); `docker compose -f docker-compose.yml config --quiet` thoát mã `0`; kiểm tra parse hợp lệ `openapi.yaml` (`16` paths) và Postman Collection (`6` folders). Chưa chạy `docker compose up -d --build` do Docker Desktop Daemon chưa bật.
+- Còn lại: Bật Docker Desktop để chạy `T07`, sau đó lập đặc tả & triển khai Case Study 04.
+
+### 2026-12-07 13:37 (+07:00) — Hỗ trợ chuyển đổi `.zip` sang Markdown và đối chiếu gói tham khảo Case Study 02–04
+- Việc đã làm: Mở rộng `scripts/convert_docs.py` và `tests/test_convert_docs.py` để chuyển tệp văn bản/mã nguồn trong `.zip` sang `docs/md/`; chuyển `docs/nguon/IS-CaseStudy02-Case04-Full-v4.2.zip` và `docs/nguon/C1SE.90_PROPOSAL_SmartLost&FoundHub_ver1.0.docx` sang `docs/md/`; đọc đối chiếu chi tiết gói tham khảo với kiến trúc và mã nguồn hiện tại của dự án.
+- File thay đổi: `scripts/convert_docs.py`, `tests/test_convert_docs.py`, `docs/md/IS-CaseStudy02-Case04-Full-v4.2/**`, `docs/md/C1SE.90_PROPOSAL_SmartLost&FoundHub_ver1.0.md`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `python -m unittest discover -s tests -v` đạt `7/7` tests (`OK`); `python scripts/convert_docs.py` thoát mã `0`.
+- Còn lại: Chờ người dùng duyệt phương án khắc phục các điểm còn thiếu khi đối chiếu (chống oversell `reserve`, retry `3` lần trước DLQ, cập nhật trạng thái đơn) và triển khai Case Study 04 / `T07`.
 
 ### 2026-12-07 08:42 (+07:00) — Xây dựng mã nguồn Microservices, Dockerfiles và Docker Compose (Case Study 03 — chờ Docker Desktop)
 - Việc đã làm: Tạo cấu hình PostgreSQL 4 logical DBs (`infra/postgres/init-dbs.sh` chuẩn LF), Kong Gateway DB-less (`infra/kong/kong.yml.template` JWT + Rate Limiting + Correlation ID), 4 dịch vụ Python FastAPI (`mock-wms`, `mock-crm`, `mock-tms`, `integration-service`) kèm `Dockerfile` riêng, cập nhật `.env.example`, `docker-compose.yml`, `README.md` và viết bộ kiểm thử `tests/test_case_study_03_services.py`.
@@ -63,3 +99,5 @@
 - Khi phân tách tài liệu kiến trúc giữa Gateway/Client (`/api/v1/products/{sku}/stock`) và System API nội bộ (`/api/v1/wms/inventory/{sku}`), cần chuẩn hóa đồng bộ tên trường (`sku`, `unit_price`, `correlation_id`, `idempotency_key`) giữa `03-data-model-and-events.md` và `openapi.yaml` ngay từ đầu để tránh lệch hợp đồng khi code ở Case Study 03–04.
 - Image `python:3.11-slim` không có sẵn `curl`/`wget`, nên dùng `python -c "import urllib.request; ..."` cho `healthcheck` Docker; Kong Admin mặc định dùng cổng `8001` dễ đụng với `mock-wms` nên cần tắt `KONG_ADMIN_LISTEN=off` ở môi trường demo hoặc đổi cổng map.
 - Trên Windows, script `.sh` mount vào Linux container (`/docker-entrypoint-initdb.d/`) phải dùng line ending `LF` (`\n`) và khóa bằng `.gitattributes` để tránh lỗi `\r` khi Postgres khởi tạo database.
+- Khi dùng Kong DB-less mount file template từ host, nếu chỉ thay đổi file `.template` thì cần `--force-recreate kong-gateway` để entrypoint render lại `/tmp/kong.yml` mới.
+- Kiểm thử trình duyệt thật (Chrome headless) phát hiện sớm lỗi `sticky` header che nút khi cuộn và `404 /favicon.ico` trên console mà unit test thuần API không thấy được.

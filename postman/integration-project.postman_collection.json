@@ -250,6 +250,45 @@
               "path": ["api", "v1", "orders", "{{test_order_id}}"]
             }
           }
+        },
+        {
+          "name": "Thống kê đơn hàng (Dashboard Stats)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Có total và by_status', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('total');",
+                  "    pm.expect(json).to.have.property('by_status');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "orders", "stats"]
+            }
+          }
         }
       ]
     },
@@ -302,6 +341,33 @@
               "raw": "{{base_url}}/api/v1/catalog/sync-batch",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "catalog", "sync-batch"]
+            }
+          }
+        },
+        {
+          "name": "AI Mapping - Xem bảng ánh xạ chuẩn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{access_token}}"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/ai/mapping",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "ai", "mapping"]
             }
           }
         },
@@ -398,6 +464,131 @@
           }
         },
         {
+          "name": "WMS - Giữ hàng nguyên tử (Reserve)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('reserved là true', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('reserved', true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-API-Key", "value": "{{internal_api_key}}"},
+              {"key": "X-Correlation-ID", "value": "{{$guid}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"ORD-RESERVE-DEMO\",\n  \"items\": [{\"sku\": \"{{test_sku}}\", \"quantity\": 1}]\n}"
+            },
+            "url": {
+              "raw": "{{wms_url}}/api/v1/wms/inventory/reserve",
+              "host": ["{{wms_url}}"],
+              "path": ["api", "v1", "wms", "inventory", "reserve"]
+            }
+          }
+        },
+        {
+          "name": "WMS - Nhả hàng đã giữ (Release)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-API-Key", "value": "{{internal_api_key}}"},
+              {"key": "X-Correlation-ID", "value": "{{$guid}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"ORD-RESERVE-DEMO\"\n}"
+            },
+            "url": {
+              "raw": "{{wms_url}}/api/v1/wms/inventory/release",
+              "host": ["{{wms_url}}"],
+              "path": ["api", "v1", "wms", "inventory", "release"]
+            }
+          }
+        },
+        {
+          "name": "WMS - Tra cứu giữ hàng theo đơn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "X-API-Key", "value": "{{internal_api_key}}"},
+              {"key": "X-Correlation-ID", "value": "{{$guid}}"}
+            ],
+            "url": {
+              "raw": "{{wms_url}}/api/v1/wms/reservations/{{test_order_id}}",
+              "host": ["{{wms_url}}"],
+              "path": ["api", "v1", "wms", "reservations", "{{test_order_id}}"]
+            }
+          }
+        },
+        {
+          "name": "CRM - Tra cứu khách hàng nội bộ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "X-API-Key", "value": "{{internal_api_key}}"},
+              {"key": "X-Correlation-ID", "value": "{{$guid}}"}
+            ],
+            "url": {
+              "raw": "{{crm_url}}/api/v1/crm/customers/{{test_customer_id}}",
+              "host": ["{{crm_url}}"],
+              "path": ["api", "v1", "crm", "customers", "{{test_customer_id}}"]
+            }
+          }
+        },
+        {
           "name": "CRM - Cộng điểm khách hàng nội bộ",
           "event": [
             {
@@ -478,6 +669,34 @@
               "raw": "{{tms_url}}/api/v1/tms/shipments",
               "host": ["{{tms_url}}"],
               "path": ["api", "v1", "tms", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "TMS - Tra cứu vận đơn theo đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200 hoặc 404', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "X-API-Key", "value": "{{internal_api_key}}"},
+              {"key": "X-Correlation-ID", "value": "{{$guid}}"}
+            ],
+            "url": {
+              "raw": "{{tms_url}}/api/v1/tms/shipments/{{test_order_id}}",
+              "host": ["{{tms_url}}"],
+              "path": ["api", "v1", "tms", "shipments", "{{test_order_id}}"]
             }
           }
         }

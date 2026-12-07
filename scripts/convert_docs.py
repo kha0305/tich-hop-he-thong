@@ -167,6 +167,59 @@ CONVERTERS = {
 
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ZIP_PLAIN_EXTS = {".md", ".txt"}
+ZIP_TEXT_LANG = {
+    ".js": "javascript", ".py": "python", ".sql": "sql", ".xml": "xml",
+    ".json": "json", ".yaml": "yaml", ".yml": "yaml", ".html": "html",
+    ".htm": "html", ".ps1": "powershell", ".sh": "bash", ".conf": "nginx",
+    ".example": "dotenv", ".css": "css",
+}
+MAX_ZIP_ENTRY_BYTES = 2 * 1024 * 1024
+
+
+def _safe_zip_rel(name: str) -> Path | None:
+    rel = Path(name)
+    if rel.is_absolute() or ".." in rel.parts or not rel.parts:
+        return None
+    return rel
+
+
+def _is_zip_text(rel: Path) -> bool:
+    ext = rel.suffix.lower()
+    return ext in ZIP_PLAIN_EXTS or ext in ZIP_TEXT_LANG or rel.name == "Dockerfile"
+
+
+def _format_zip_text(rel: Path, raw: str) -> str:
+    ext = rel.suffix.lower()
+    if ext in ZIP_PLAIN_EXTS:
+        return clean_markdown(raw)
+    lang = ZIP_TEXT_LANG.get(ext, "dockerfile" if rel.name == "Dockerfile" else "")
+    return clean_markdown(f"```{lang}\n{raw.strip()}\n```")
+
+
+def _write_zip_entry(archive: zipfile.ZipFile, info: zipfile.ZipInfo, dst_root: Path) -> str:
+    rel = _safe_zip_rel(info.filename)
+    if info.is_dir() or rel is None:
+        return ""
+    if not _is_zip_text(rel) or info.file_size > MAX_ZIP_ENTRY_BYTES:
+        return f"- `{info.filename}` ({info.file_size} bytes, bỏ qua chuyển nội dung)"
+    raw = archive.read(info).decode("utf-8", errors="replace")
+    target = (dst_root / rel).with_name(rel.name + ".md") if rel.suffix.lower() != ".md" else dst_root / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(f"<!-- Nguồn trong zip: {info.filename} -->\n\n" + _format_zip_text(rel, raw), encoding="utf-8")
+    return f"- `{info.filename}` -> `{target.relative_to(dst_root).as_posix()}`"
+
+
+def convert_zip(src: Path, dst_root: Path, force: bool = False) -> str:
+    """Giải nén và chuyển các tệp văn bản trong .zip sang thư mục Markdown."""
+    index_path = dst_root / "INDEX.md"
+    if not force and index_path.exists() and index_path.stat().st_mtime >= src.stat().st_mtime:
+        return "skipped"
+    dst_root.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(src) as archive:
+        lines = [line for info in archive.infolist() if (line := _write_zip_entry(archive, info, dst_root))]
+    index_path.write_text(f"<!-- Nguồn: {src.name} -->\n\n# Mục lục {src.name}\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    return "converted"
 
 
 def convert_file(src: Path, dst: Path, force: bool = False) -> str:
@@ -195,9 +248,12 @@ def convert_directory(src_dir: Path, dst_dir: Path, force: bool = False) -> tupl
     for item in sorted(src_dir.rglob("*")):
         if not item.is_file() or item.name.startswith("."):
             continue
-        rel = item.relative_to(src_dir).with_suffix(".md")
+        rel = item.relative_to(src_dir)
         try:
-            status = convert_file(item, dst_dir / rel, force=force)
+            if item.suffix.lower() == ".zip":
+                status = convert_zip(item, dst_dir / rel.with_suffix(""), force=force)
+            else:
+                status = convert_file(item, dst_dir / rel.with_suffix(".md"), force=force)
             converted += int(status == "converted")
             skipped += int(status == "skipped")
         except Exception as exc:

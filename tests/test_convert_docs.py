@@ -84,6 +84,27 @@ class ConvertDocsTests(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn("Chưa hỗ trợ định dạng '.xyz'", errors[0])
 
+    def test_convert_zip_archive_creates_markdown_and_skips_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "nguon"
+            dst = root / "md"
+            src.mkdir()
+            zip_path = src / "sample.zip"
+            with zipfile.ZipFile(zip_path, "w") as archive:
+                archive.writestr("README.md", "# Tài liệu mẫu\n")
+                archive.writestr("services/app.js", "console.log('ok');\n")
+                archive.writestr("img/arch.png", b"png")
+
+            converted, skipped, errors = convert_directory(src, dst)
+            self.assertEqual((converted, skipped, errors), (1, 0, []))
+            self.assertTrue((dst / "sample" / "INDEX.md").exists())
+            self.assertIn("# Tài liệu mẫu", (dst / "sample" / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("```javascript", (dst / "sample" / "services" / "app.js.md").read_text(encoding="utf-8"))
+
+            converted2, skipped2, errors2 = convert_directory(src, dst)
+            self.assertEqual((converted2, skipped2, errors2), (0, 1, []))
+
 
 if __name__ == "__main__":
     unittest.main()

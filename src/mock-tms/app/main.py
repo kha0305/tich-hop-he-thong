@@ -9,10 +9,14 @@ from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.consumer import start_consumer_thread
-from app.db import check_db_health, create_shipment_idempotent, utc_now_iso
+from app.consumer import arm_fail_next, start_consumer_thread
+from app.db import check_db_health, create_shipment_idempotent, fetch_shipment_by_order, utc_now_iso
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+class FailNextRequest(BaseModel):
+    attempts: int = 4
 
 
 class ShipmentRequest(BaseModel):
@@ -65,6 +69,21 @@ def health(request: Request):
     return {"status": "ok", "service": "mock-tms", "timestamp": utc_now_iso()}
 
 
+@app.get("/api/v1/tms/shipments/{order_id}")
+def get_shipment(
+    order_id: str,
+    request: Request,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+):
+    trace_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
+    if not verify_internal_key(x_api_key):
+        return error_response(403, "INTERNAL_AUTH_FAILED", "Thiếu hoặc sai X-API-Key.", trace_id)
+    shipment = fetch_shipment_by_order(order_id)
+    if not shipment:
+        return error_response(404, "RESOURCE_NOT_FOUND", f"Không tìm thấy vận đơn cho {order_id}.", trace_id)
+    return shipment
+
+
 @app.post("/api/v1/tms/shipments", status_code=201)
 def create_shipment(
     payload: ShipmentRequest,
@@ -80,3 +99,17 @@ def create_shipment(
         payload.customer_id,
         payload.event_id,
     )
+
+
+@app.post("/api/v1/tms/test/fail-next")
+def trigger_fail_next(
+    payload: FailNextRequest,
+    request: Request,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+):
+    trace_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
+    if os.environ.get("ALLOW_TEST_ENDPOINTS", "false").lower() != "true":
+        return error_response(403, "TEST_ENDPOINTS_DISABLED", "Chức năng test đang tắt.", trace_id)
+    if not verify_internal_key(x_api_key):
+        return error_response(403, "INTERNAL_AUTH_FAILED", "Thiếu hoặc sai X-API-Key.", trace_id)
+    return {"armed_attempts": arm_fail_next(payload.attempts)}

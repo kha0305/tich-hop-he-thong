@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.consumer import start_consumer_thread
-from app.db import add_points_idempotent, check_db_health, utc_now_iso
+from app.db import add_points_idempotent, check_db_health, fetch_customer_by_id, utc_now_iso
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -62,6 +62,21 @@ def health(request: Request):
     except Exception:
         return error_response(503, "DB_UNAVAILABLE", "Không thể kết nối crm_db.", trace_id)
     return {"status": "ok", "service": "mock-crm", "timestamp": utc_now_iso()}
+
+
+@app.get("/api/v1/crm/customers/{customer_id}")
+def get_customer(
+    customer_id: str,
+    request: Request,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+):
+    trace_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
+    if not verify_internal_key(x_api_key):
+        return error_response(403, "INTERNAL_AUTH_FAILED", "Thiếu hoặc sai X-API-Key.", trace_id)
+    customer = fetch_customer_by_id(customer_id)
+    if not customer:
+        return error_response(404, "RESOURCE_NOT_FOUND", f"Không tìm thấy khách hàng {customer_id}.", trace_id)
+    return customer
 
 
 @app.put("/api/v1/crm/customers/{customer_id}/points")
