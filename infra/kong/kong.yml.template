@@ -1,0 +1,76 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: integration-service
+    url: http://integration-service:4000
+    connect_timeout: 3000
+    read_timeout: 5000
+    write_timeout: 5000
+    routes:
+      - name: public-health-route
+        paths:
+          - /health
+        methods:
+          - GET
+        strip_path: false
+
+      - name: public-auth-route
+        paths:
+          - /api/v1/auth/token
+        methods:
+          - POST
+        strip_path: false
+
+      - name: protected-stock-route
+        paths:
+          - /api/v1/products
+        methods:
+          - GET
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              claims_to_verify:
+                - exp
+          - name: rate-limiting
+            config:
+              second: 15
+              minute: 100
+              policy: local
+              fault_tolerant: true
+              hide_client_headers: false
+
+      - name: protected-orders-route
+        paths:
+          - /api/v1/orders
+        methods:
+          - GET
+          - POST
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              claims_to_verify:
+                - exp
+          - name: rate-limiting
+            config:
+              second: 15
+              minute: 100
+              policy: local
+              fault_tolerant: true
+              hide_client_headers: false
+
+consumers:
+  - username: abc-retail-client
+    jwt_secrets:
+      - key: abc-retail-client
+        algorithm: HS256
+        secret: __JWT_SECRET__
+
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Correlation-ID
+      generator: uuid
+      echo_downstream: true

@@ -1,6 +1,3 @@
-# Khung Docker Compose cho đồ án Tích Hợp Hệ Thống (Docker Compose v2)
-# Khi chốt case study và công nghệ, bỏ chú thích và chỉnh sửa các service bên dưới.
-
 name: tich-hop-he-thong
 
 networks:
@@ -10,51 +7,188 @@ networks:
 volumes:
   db_data:
 
-# Danh sách service mẫu (xóa `{}` rồi bỏ chú thích khi thêm mã nguồn vào src/)
-services: {}
-  # api-gateway:
-  #   build:
-  #     context: ./src/api-gateway
-  #     dockerfile: Dockerfile
-  #   container_name: thht-api-gateway
-  #   env_file:
-  #     - .env
-  #   ports:
-  #     - "${API_PORT:-8080}:8080"
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   networks:
-  #     - integration-net
-  #   restart: unless-stopped
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: abc-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace_with_postgres_password}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:-replace_with_order_db_password}
+      WMS_DB_PASSWORD: ${WMS_DB_PASSWORD:-replace_with_wms_db_password}
+      CRM_DB_PASSWORD: ${CRM_DB_PASSWORD:-replace_with_crm_db_password}
+      TMS_DB_PASSWORD: ${TMS_DB_PASSWORD:-replace_with_tms_db_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-dbs.sh:/docker-entrypoint-initdb.d/01-init-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - integration-net
+    restart: unless-stopped
 
-  # core-service:
-  #   build:
-  #     context: ./src/core-service
-  #     dockerfile: Dockerfile
-  #   container_name: thht-core-service
-  #   env_file:
-  #     - .env
-  #   networks:
-  #     - integration-net
-  #   restart: unless-stopped
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: abc-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - integration-net
+    restart: unless-stopped
 
-  # db:
-  #   image: postgres:16-alpine
-  #   container_name: thht-db
-  #   environment:
-  #     POSTGRES_DB: ${DB_NAME:-integration_db}
-  #     POSTGRES_USER: ${DB_USER:-app_user}
-  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-replace_with_local_password}
-  #   ports:
-  #     - "${DB_PORT:-5432}:5432"
-  #   volumes:
-  #     - db_data:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-app_user} -d ${DB_NAME:-integration_db}"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   networks:
-  #     - integration-net
-  #   restart: unless-stopped
+  mock-wms:
+    build:
+      context: ./src/mock-wms
+      dockerfile: Dockerfile
+    container_name: abc-mock-wms
+    environment:
+      DATABASE_URL: postgresql://wms_user:${WMS_DB_PASSWORD:-replace_with_wms_db_password}@postgres:5432/wms_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
+      ENABLE_CONSUMER: "true"
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  mock-crm:
+    build:
+      context: ./src/mock-crm
+      dockerfile: Dockerfile
+    container_name: abc-mock-crm
+    environment:
+      DATABASE_URL: postgresql://crm_user:${CRM_DB_PASSWORD:-replace_with_crm_db_password}@postgres:5432/crm_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
+      ENABLE_CONSUMER: "true"
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  mock-tms:
+    build:
+      context: ./src/mock-tms
+      dockerfile: Dockerfile
+    container_name: abc-mock-tms
+    environment:
+      DATABASE_URL: postgresql://tms_user:${TMS_DB_PASSWORD:-replace_with_tms_db_password}@postgres:5432/tms_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
+      ENABLE_CONSUMER: "true"
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  integration-service:
+    build:
+      context: ./src/integration-service
+      dockerfile: Dockerfile
+    container_name: abc-integration-service
+    environment:
+      DATABASE_URL: postgresql://order_user:${ORDER_DB_PASSWORD:-replace_with_order_db_password}@postgres:5432/order_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-replace_with_rabbitmq_password}@rabbitmq:5672/
+      WMS_BASE_URL: http://mock-wms:8001
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-replace_with_internal_api_key}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_random_32char_jwt_secret}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:-ecommerce-web-01}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-replace_with_client_secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mock-wms:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
+
+  kong-gateway:
+    image: kong:3.7
+    container_name: abc-kong-gateway
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /tmp/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/null
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      JWT_SECRET: ${JWT_SECRET:-replace_with_random_32char_jwt_secret}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - sed "s|__JWT_SECRET__|$$JWT_SECRET|g" /kong/kong.yml.template > /tmp/kong.yml && exec /docker-entrypoint.sh kong docker-start
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./infra/kong/kong.yml.template:/kong/kong.yml.template:ro
+    depends_on:
+      integration-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - integration-net
+    restart: unless-stopped
