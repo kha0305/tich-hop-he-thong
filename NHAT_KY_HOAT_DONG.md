@@ -9,6 +9,12 @@
 
 ## Lịch sử hoạt động
 
+### 2026-12-07 15:02 (+07:00) — Bổ sung script tự sinh `.env` cho máy mới (`scripts/init-env.bat` và `scripts/init-env.ps1`)
+- Việc đã làm: Tạo `scripts/init-env.ps1` tự sinh toàn bộ mật khẩu PostgreSQL/RabbitMQ, `JWT_SECRET`, `INTERNAL_API_KEY`, `AUTH_CLIENT_SECRET` bằng `RandomNumberGenerator` (UTF-8 không BOM, tránh ghi đè `.env` đang có) và `scripts/init-env.bat` (bỏ qua ExecutionPolicy để bấm đúp chạy trực tiếp trên Windows); cập nhật `README.md` và xuất lại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.pdf`.
+- File thay đổi: `scripts/init-env.bat`, `scripts/init-env.ps1`, `README.md`, `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: Kiểm tra chạy `scripts/init-env.ps1` và `scripts/init-env.bat` trên tệp tạm + chế độ không tham số đều thoát mã `0`; `python -m unittest discover -s tests -v` đạt `13/13` unit tests; push thành công lên `main`.
+- Còn lại: Không có.
+
 ### 2026-12-07 14:51 (+07:00) — Tạo tài liệu PDF giải thích toàn bộ hệ thống (kèm sơ đồ kiến trúc và phần LLM)
 - Việc đã làm: Soạn tài liệu đầy đủ 8 phần tại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.md` (gồm Docker 9 container, từng luồng chạy, chống lỗi overselling/DLQ, phần riêng về LLM Gemini API + 4 lớp an toàn/fallback, CEO Dashboard, 4 DBs, câu hỏi bảo vệ đồ án và 2 sơ đồ kiến trúc/luồng xử lý); xuất file PDF chuẩn A4 có sơ đồ vector SVG tại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.pdf`; chuẩn bị commit và push toàn bộ mốc Case Study 03–04 lên GitHub.
 - File thay đổi: `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.

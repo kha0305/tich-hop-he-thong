@@ -224,6 +224,7 @@ Dashboard tại `http://localhost:3000` giúp CEO và giảng viên quan sát to
 
 ### 8.1. Các lệnh vận hành thường dùng
 
+- **Khởi tạo `.env` tự động trên máy mới (bấm đúp file `.bat` hoặc chạy lệnh):** `.\scripts\init-env.bat` (hoặc `.\scripts\init-env.ps1`)
 - **Khởi động hệ thống:** `docker compose up -d --build`
 - **Kiểm tra trạng thái 9 container:** `docker compose ps`
 - **Reset nhanh dữ liệu mẫu về ban đầu:** `.\scripts\reset-db.ps1`

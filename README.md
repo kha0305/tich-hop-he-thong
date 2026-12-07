@@ -7,7 +7,7 @@ Nền tảng tích hợp bán lẻ đa kênh (Case Study 02–04) kết hợp **
 - `infra/`: Cấu hình hạ tầng (`infra/postgres/init-dbs.sh`, `infra/kong/kong.yml.template`).
 - `tests/`: Bộ kiểm thử đơn vị và tích hợp (`python -m unittest discover -s tests -v`).
 - `docs/`: Tài liệu phân tích kiến trúc, dữ liệu (`docs/architecture/`), hợp đồng OpenAPI (`docs/api/`), báo cáo kiểm thử (`docs/test-report/`), tài liệu nguồn (`docs/nguon/`) và bản Markdown (`docs/md/`).
-- `scripts/`: Công cụ hỗ trợ (`scripts/convert_docs.py`, `scripts/reset-db.ps1`, `scripts/aiops/testgen.py`, `scripts/aiops/aiops.py`).
+- `scripts/`: Công cụ hỗ trợ (`scripts/init-env.bat`, `scripts/init-env.ps1`, `scripts/convert_docs.py`, `scripts/reset-db.ps1`, `scripts/aiops/testgen.py`, `scripts/aiops/aiops.py`).
 - `specs/`: Đặc tả và kế hoạch triển khai theo quy trình `spec-ponytail`.
 - `postman/`: Bộ Collection và Environment để kiểm thử API trên Postman.
 - `docker-compose.yml`: Điều phối 9 containers (`postgres`, `rabbitmq`, `mock-wms`, `mock-crm`, `mock-tms`, `integration-service`, `ai-service`, `kong-gateway`, `dashboard-service`).
@@ -15,10 +15,11 @@ Nền tảng tích hợp bán lẻ đa kênh (Case Study 02–04) kết hợp **
 
 ## Thiết lập và Chạy với Docker Compose (Case Study 03–04)
 1. Mở **Docker Desktop** trên Windows và chờ Docker Engine sẵn sàng.
-2. Sao chép `.env.example` thành `.env` và điền mật khẩu / secret cục bộ (không commit `.env` lên Git):
+2. Tạo nhanh `.env` với mật khẩu và khóa bảo mật ngẫu nhiên (bấm đúp `scripts\init-env.bat` hoặc chạy lệnh bên dưới — không commit `.env` lên Git):
    ```powershell
-   Copy-Item .env.example .env
+   .\scripts\init-env.bat
    ```
+   *(Hoặc chạy `.\scripts\init-env.ps1` / `Copy-Item .env.example .env` và tự điền giá trị.)*
 3. Kiểm tra cấu hình và khởi chạy toàn bộ 9 containers:
    ```powershell
    docker compose config
