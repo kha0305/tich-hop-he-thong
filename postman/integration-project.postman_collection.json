@@ -1,13 +1,13 @@
 {
   "info": {
-    "name": "Tích Hợp Hệ Thống - Bộ API Mẫu",
-    "description": "Collection mẫu cho đồ án môn Tích Hợp Hệ Thống. Cập nhật endpoint theo case study thực tế.",
+    "name": "ABC Retail - Omnichannel Integration API",
+    "description": "Bộ sưu tập Postman chuẩn hóa theo OpenAPI 3.0 (Case Study 02-04), hỗ trợ chạy tuần tự bằng Collection Runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8080",
+      "value": "http://localhost:8000",
       "type": "string"
     }
   ],
@@ -16,7 +16,7 @@
       "name": "01. Health Check",
       "item": [
         {
-          "name": "Kiểm tra trạng thái hệ thống",
+          "name": "Kiểm tra trạng thái Gateway / Integration Service",
           "event": [
             {
               "listen": "test",
@@ -28,6 +28,10 @@
                   "});",
                   "pm.test('Thời gian phản hồi dưới 500ms', function () {",
                   "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});",
+                  "pm.test('JSON có status ok', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('status', 'ok');",
                   "});"
                 ]
               }
@@ -35,39 +39,41 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/health",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "health"
-              ]
-            },
-            "description": "Kiểm tra API Gateway hoặc dịch vụ chính đã sẵn sàng nhận yêu cầu."
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
           }
         }
       ]
     },
     {
-      "name": "02. Xác thực",
+      "name": "02. Auth - Lấy JWT Token",
       "item": [
         {
-          "name": "Đăng nhập lấy token",
+          "name": "Cấp JWT Token cho kênh bán hàng",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Mã trạng thái 200 hoặc 201', function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
                   "});",
-                  "var data = pm.response.json();",
-                  "if (data && data.access_token) {",
-                  "    pm.environment.set('access_token', data.access_token);",
-                  "}"
+                  "pm.test('Trả về access_token hợp lệ', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('access_token');",
+                  "    pm.expect(json.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('access_token', json.access_token);",
+                  "});"
                 ]
               }
             }
@@ -78,42 +84,96 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{demo_username}}\",\n  \"password\": \"{{demo_password}}\"\n}"
+              "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"client_secret\": \"{{client_secret}}\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Đăng nhập mẫu và tự động lưu access_token vào biến môi trường Postman."
+              "raw": "{{base_url}}/api/v1/auth/token",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "token"]
+            }
           }
         }
       ]
     },
     {
-      "name": "03. Luồng tích hợp",
+      "name": "03. Scenario 2 - Tra cứu tồn kho (Sync)",
       "item": [
         {
-          "name": "Đồng bộ dữ liệu mẫu",
+          "name": "Tra cứu tồn kho thời gian thực (< 200ms)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Phản hồi thành công (2xx)', function () {",
-                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('SLA phản hồi dưới 200ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});",
+                  "pm.test('Cấu trúc JSON tồn kho hợp lệ', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('sku');",
+                  "    pm.expect(json).to.have.property('available_quantity');",
+                  "    pm.expect(json).to.have.property('in_stock');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{test_sku}}/stock",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "products", "{{test_sku}}", "stock"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Scenario 1 - Đặt hàng (Async + RabbitMQ)",
+      "item": [
+        {
+          "name": "Tạo đơn hàng mới (202 Accepted < 50ms)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 202 Accepted', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "pm.test('SLA tiếp nhận dưới 50ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(50);",
+                  "});",
+                  "pm.test('Trả về order_id, status ACCEPTED và trace_id', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('order_id');",
+                  "    pm.expect(json).to.have.property('status', 'ACCEPTED');",
+                  "    pm.expect(json).to.have.property('trace_id');",
+                  "    pm.environment.set('test_order_id', json.order_id);",
                   "});"
                 ]
               }
@@ -129,25 +189,296 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source_system\": \"system-a\",\n  \"target_system\": \"system-b\",\n  \"payload\": {}\n}"
+              "raw": "{\n  \"order_id\": \"{{test_order_id}}\",\n  \"customer_id\": \"{{test_customer_id}}\",\n  \"store_id\": \"STORE-015\",\n  \"channel\": \"ECOMMERCE\",\n  \"items\": [\n    {\n      \"sku\": \"{{test_sku}}\",\n      \"quantity\": 2,\n      \"unit_price\": 150000\n    }\n  ],\n  \"total_amount\": 300000,\n  \"payment_status\": \"PAID\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/integrations/sync",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "integrations",
-                "sync"
-              ]
+              "raw": "{{base_url}}/api/v1/orders",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "orders"]
+            }
+          }
+        },
+        {
+          "name": "Tra cứu trạng thái đơn hàng vừa tạo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Thời gian phản hồi dưới 200ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});",
+                  "pm.test('Đúng mã đơn hàng', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('order_id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/{{test_order_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "orders", "{{test_order_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Batch Sync & AI Mapping (Scenario 4)",
+      "item": [
+        {
+          "name": "Đồng bộ danh mục theo lô (Batch <= 100)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Thời gian phản hồi dưới 1000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "BATCH-20261207-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batch_id\": \"BATCH-20261207-001\",\n  \"store_id\": \"STORE-001\",\n  \"items\": [\n    {\n      \"sku\": \"SKU-ITEM-A\",\n      \"name\": \"Áo thun thể thao ABC\",\n      \"unit_price\": 150000,\n      \"active\": true\n    }\n  ]\n}"
             },
-            "description": "Endpoint mẫu mô phỏng luồng gọi tích hợp giữa các hệ thống."
+            "url": {
+              "raw": "{{base_url}}/api/v1/catalog/sync-batch",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "catalog", "sync-batch"]
+            }
+          }
+        },
+        {
+          "name": "AI Mapping dữ liệu POS cũ sang Canonical JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Trả về đúng cấu trúc Canonical Data Model', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('canonical_payload');",
+                  "    pm.expect(json.canonical_payload).to.have.property('sku', 'SKU123');",
+                  "    pm.expect(json.canonical_payload).to.have.property('quantity', 5);",
+                  "    pm.expect(json.canonical_payload).to.have.property('unitPrice', 150000);",
+                  "    pm.expect(json).to.have.property('mapping_source');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"json\",\n  \"payload\": {\n    \"MA_SP\": \"SKU123\",\n    \"SOLUONG\": 5,\n    \"GIABAN\": 150000\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/ai/map-pos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "ai", "map-pos"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. System APIs nội bộ (Mock WMS / CRM / TMS)",
+      "item": [
+        {
+          "name": "WMS - Kiểm tra tồn kho nội bộ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Có trường available_quantity', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('available_quantity');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{internal_api_key}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{wms_url}}/api/v1/wms/inventory/{{test_sku}}",
+              "host": ["{{wms_url}}"],
+              "path": ["api", "v1", "wms", "inventory", "{{test_sku}}"]
+            }
+          }
+        },
+        {
+          "name": "CRM - Cộng điểm khách hàng nội bộ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{internal_api_key}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{test_order_id}}\",\n  \"points_delta\": 30,\n  \"event_id\": \"evt-postman-demo-001\"\n}"
+            },
+            "url": {
+              "raw": "{{crm_url}}/api/v1/crm/customers/{{test_customer_id}}/points",
+              "host": ["{{crm_url}}"],
+              "path": ["api", "v1", "crm", "customers", "{{test_customer_id}}", "points"]
+            }
+          }
+        },
+        {
+          "name": "TMS - Tạo vận đơn nội bộ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái là 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{internal_api_key}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{test_order_id}}\",\n  \"store_id\": \"STORE-015\",\n  \"customer_id\": \"{{test_customer_id}}\",\n  \"event_id\": \"evt-postman-demo-001\"\n}"
+            },
+            "url": {
+              "raw": "{{tms_url}}/api/v1/tms/shipments",
+              "host": ["{{tms_url}}"],
+              "path": ["api", "v1", "tms", "shipments"]
+            }
           }
         }
       ]

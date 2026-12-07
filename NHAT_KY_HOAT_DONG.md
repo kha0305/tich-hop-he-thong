@@ -2,12 +2,18 @@
 
 ## Trạng thái hiện tại (Bàn giao phiên)
 - Đang dừng ở: Đã hoàn thành toàn bộ **Case Study 02** (Phân tích nghiệp vụ, Thiết kế kiến trúc tích hợp, Mô hình dữ liệu & Event Schema, Hợp đồng API OpenAPI 3.0), khởi tạo Git và đẩy lên GitHub (`https://github.com/kha0305/tich-hop-he-thong.git`).
-- File đã xong: `GEMINI.md`, `NHAT_KY_HOAT_DONG.md`, `SO_TAY_KIEM_TRA_BUG.md`, `.gitignore`, `.env.example`, `.dockerignore`, `docker-compose.yml`, `README.md`, bộ `postman/*.json`, `scripts/convert_docs.py`, `tests/test_convert_docs.py`, `specs/001-case-study-02/{spec.md,plan.md,tasks.md}`, `docs/architecture/{01-business-analysis.md,02-integration-architecture.md,03-data-model-and-events.md}`, `docs/api/{openapi.yaml,api-contracts.md}`.
+- File đã xong: `GEMINI.md`, `NHAT_KY_HOAT_DONG.md`, `SO_TAY_KIEM_TRA_BUG.md`, `.gitignore`, `.env.example`, `.dockerignore`, `docker-compose.yml`, `README.md`, bộ `postman/*.json` (đã đồng bộ 10/10 endpoint với OpenAPI 3.0), `scripts/convert_docs.py`, `tests/test_convert_docs.py`, `specs/001-case-study-02/{spec.md,plan.md,tasks.md}`, `docs/architecture/{01-business-analysis.md,02-integration-architecture.md,03-data-model-and-events.md}`, `docs/api/{openapi.yaml,api-contracts.md}`.
 - File đang dở: Không có.
 - Lỗi đang dở: Không có.
 - Bước tiếp theo: Chuyển sang **Case Study 03** (Containerization & Infrastructure Setup): lập spec/plan cho hạ tầng Docker Compose (Kong DB-less `kong.yml`, RabbitMQ + DLQ, PostgreSQL 1 container 4 logical DBs `init.sql`) và code khung các dịch vụ Python FastAPI (`integration-service`, `mock-wms`, `mock-crm`, `mock-tms`).
 
 ## Lịch sử hoạt động
+
+### 2026-12-07 08:29 (+07:00) — Đồng bộ bộ Postman Collection và Environment theo hợp đồng API Case Study 02
+- Việc đã làm: Cập nhật `postman/local.postman_environment.json`, `postman/docker.postman_environment.json` sang cổng Kong Gateway `8000` và bổ sung biến kiểm thử; cập nhật `postman/integration-project.postman_collection.json` phủ đủ 10/10 endpoint trong `docs/api/openapi.yaml` kèm `pm.test` kiểm tra mã trạng thái, SLA (`< 200ms`, `< 50ms`) và cấu trúc JSON.
+- File thay đổi: `postman/local.postman_environment.json`, `postman/docker.postman_environment.json`, `postman/integration-project.postman_collection.json`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: Kiểm tra `json.loads` hợp lệ cả 3 file, khớp `10` requests với `10` paths trong `docs/api/openapi.yaml`, không chứa bí mật thật.
+- Còn lại: Chuyển sang Case Study 03 (Docker Compose + Microservices nền tảng) khi người dùng yêu cầu.
 
 ### 2026-12-07 08:25 (+07:00) — Khởi tạo GitHub và hoàn thành Case Study 02 (System Analysis & Architecture)
 - Việc đã làm: Khởi tạo Git cục bộ nhánh `main`, đẩy mốc ban đầu lên `https://github.com/kha0305/tich-hop-he-thong.git`; chốt 5 lựa chọn kỹ thuật vào `GEMINI.md` (Kong DB-less, Python FastAPI + HTML/TailwindCSS/Chart.js, 1 container PostgreSQL chia 4 logical DBs, Gemini API + fallback, bộ tài liệu Markdown + Mermaid + OpenAPI YAML); hoàn thành đặc tả, kế hoạch và bộ tài liệu kiến trúc/dữ liệu/API cho Case Study 02.
