@@ -9,6 +9,12 @@
 
 ## Lịch sử hoạt động
 
+### 2026-12-07 15:05 (+07:00) — Đổi giao diện CEO Dashboard sang tông trắng be dịu mắt
+- Việc đã làm: Chuyển toàn bộ bảng màu của `src/dashboard-service/app/static/index.html` từ nền tối sang tông trắng be (`#FAF7F2` nền, `#FFFDF9` thẻ, viền `#E5DEC9`, chữ `stone-800/900`), đồng bộ màu chữ biểu đồ Chart.js, thẻ DLQ, SSE badge và modal; build lại `dashboard-service` và kiểm tra trình duyệt Chrome headless + reset DB.
+- File thay đổi: `src/dashboard-service/app/static/index.html`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: Chrome headless xác nhận nền `rgb(250, 247, 242)`, `SSE LIVE (3s)`, `DESKTOP_OVERFLOW: False`, `MOBILE_OVERFLOW: False`, `SEVERE_CONSOLE_ERRORS: 0`; `13/13` unit tests đạt `OK`.
+- Còn lại: Không có.
+
 ### 2026-12-07 15:02 (+07:00) — Bổ sung script tự sinh `.env` cho máy mới (`scripts/init-env.bat` và `scripts/init-env.ps1`)
 - Việc đã làm: Tạo `scripts/init-env.ps1` tự sinh toàn bộ mật khẩu PostgreSQL/RabbitMQ, `JWT_SECRET`, `INTERNAL_API_KEY`, `AUTH_CLIENT_SECRET` bằng `RandomNumberGenerator` (UTF-8 không BOM, tránh ghi đè `.env` đang có) và `scripts/init-env.bat` (bỏ qua ExecutionPolicy để bấm đúp chạy trực tiếp trên Windows); cập nhật `README.md` và xuất lại `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.pdf`.
 - File thay đổi: `scripts/init-env.bat`, `scripts/init-env.ps1`, `README.md`, `docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.
