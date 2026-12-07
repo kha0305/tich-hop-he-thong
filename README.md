@@ -2,6 +2,9 @@
 
 Nền tảng tích hợp bán lẻ đa kênh (Case Study 02–04) kết hợp **Kong API Gateway (DB-less)**, **RabbitMQ (EDA + DLQ)**, **Python FastAPI Microservices** và **PostgreSQL** (4 logical databases tách biệt).
 
+- Tài liệu hướng dẫn chi tiết từng bước: xem [HUONG_DAN_CHAY.md](./HUONG_DAN_CHAY.md) hoặc [HUONG_DAN_CHAY.pdf](./HUONG_DAN_CHAY.pdf).
+- Tài liệu giải thích toàn bộ kiến trúc & LLM: xem [GIAI_THICH_TOAN_BO_HE_THONG.pdf](./docs/architecture/GIAI_THICH_TOAN_BO_HE_THONG.pdf).
+
 ## Cấu trúc thư mục
 - `src/`: Mã nguồn và `Dockerfile` của từng dịch vụ (`integration-service`, `mock-wms`, `mock-crm`, `mock-tms`, `ai-service`, `dashboard-service`).
 - `infra/`: Cấu hình hạ tầng (`infra/postgres/init-dbs.sh`, `infra/kong/kong.yml.template`).

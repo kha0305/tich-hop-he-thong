@@ -9,6 +9,12 @@
 
 ## Lịch sử hoạt động
 
+### 2026-12-07 15:12 (+07:00) — Tạo tài liệu hướng dẫn chạy và kiểm thử từng bước (`HUONG_DAN_CHAY.{md,pdf}`)
+- Việc đã làm: Tạo `HUONG_DAN_CHAY.md` và xuất bản `HUONG_DAN_CHAY.pdf` đầy đủ từ Bước 0 đến Bước 7 (cài máy mới, `init-env.bat`, Docker Desktop chuột & lệnh, dữ liệu mẫu, hướng dẫn chi tiết 5 kịch bản trên CEO Dashboard, Postman từng bước, test tự động, RabbitMQ UI, AIOps và bảng xử lý sự cố); cập nhật liên kết trong `README.md`.
+- File thay đổi: `HUONG_DAN_CHAY.md`, `HUONG_DAN_CHAY.pdf`, `README.md`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `INLINE_LIST_BUGS: 0`, xuất PDF thành công, unit tests đạt `13/13` và push GitHub thành công.
+- Còn lại: Không có.
+
 ### 2026-12-07 15:05 (+07:00) — Đổi giao diện CEO Dashboard sang tông trắng be dịu mắt
 - Việc đã làm: Chuyển toàn bộ bảng màu của `src/dashboard-service/app/static/index.html` từ nền tối sang tông trắng be (`#FAF7F2` nền, `#FFFDF9` thẻ, viền `#E5DEC9`, chữ `stone-800/900`), đồng bộ màu chữ biểu đồ Chart.js, thẻ DLQ, SSE badge và modal; build lại `dashboard-service` và kiểm tra trình duyệt Chrome headless + reset DB.
 - File thay đổi: `src/dashboard-service/app/static/index.html`, `NHAT_KY_HOAT_DONG.md`.
