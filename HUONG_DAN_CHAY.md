@@ -1,6 +1,23 @@
 # Hướng dẫn Cài đặt, Vận hành và Kiểm thử Từng bước — ABC Retail Omnichannel Integration
 
-Tài liệu này hướng dẫn chi tiết từng thao tác từ lúc cài trên máy mới đến lúc chạy demo, kiểm thử trên CEO Dashboard, Postman, dòng lệnh tự động và xử lý sự cố thường gặp.
+Tài liệu này hướng dẫn chi tiết từng thao tác từ kiểm tra cấu hình máy, cài đặt phần mềm trên máy mới đến lúc chạy demo, kiểm thử trên CEO Dashboard, Postman, dòng lệnh tự động và xử lý sự cố thường gặp.
+
+---
+
+## Yêu cầu cấu hình máy (Phần cứng, Hệ điều hành & Cổng mạng)
+
+| Thành phần | Mức tối thiểu | Mức khuyến nghị | Ghi chú thực tế đo trên hệ thống |
+|---|---|---|---|
+| **Hệ điều hành** | Windows 10 64-bit (bản 2004+) hoặc Windows 11 64-bit | Windows 11 64-bit đã bật WSL 2 | Hỗ trợ Docker Desktop WSL 2 backend |
+| **CPU & BIOS** | 64-bit, 4 nhân / luồng | 64-bit, 6 nhân trở lên | Bắt buộc bật **Virtualization (Intel VT-x / AMD-V)** trong BIOS/UEFI |
+| **RAM** | **8 GB** (trống tối thiểu 4 GB cho Docker + WSL 2) | **16 GB** | `9` container đo thực tế dùng `~1.31 GiB` (riêng `abc-kong-gateway` chiếm `838 MiB`) |
+| **Ổ cứng trống** | **10 GB** | **15 GB SSD** | `9` Docker image + volume + build cache đo thực tế chiếm `~2.35 GB` (chưa tính bộ cài Docker Desktop) |
+| **Cổng mạng trống** | `3000`, `4000`, `5432`, `5672`, `8000`–`8004`, `15672` | Không chạy Postgres/Kong/Web khác trùng cổng | Có thể đổi cổng Host bên trái trong `docker-compose.yml` nếu bị trùng |
+| **Mạng Internet** | Cần lúc tải bộ cài & build lần đầu (`up -d --build`) | Có mạng ổn định để gọi Gemini API | Sau khi build xong, mất mạng vẫn chạy bình thường nhờ chế độ `fallback` |
+
+**Cách kiểm tra nhanh máy đã bật Ảo hóa (Virtualization) chưa:**
+
+- Nhấn `Ctrl + Shift + Esc` mở **Task Manager** -> tab **Performance** -> chọn **CPU** -> nhìn góc dưới bên phải dòng **`Virtualization: Enabled`** là đạt (nếu là `Disabled`, vào BIOS/UEFI bật Intel VT-x / SVM Mode rồi lưu lại).
 
 ---
 

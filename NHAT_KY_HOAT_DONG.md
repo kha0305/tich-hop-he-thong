@@ -9,6 +9,12 @@
 
 ## Lịch sử hoạt động
 
+### 2026-12-07 15:26 (+07:00) — Bổ sung bảng Yêu cầu cấu hình máy vào `HUONG_DAN_CHAY.{md,pdf}`
+- Việc đã làm: Đo trực tiếp tài nguyên qua `docker stats` (`~1.31 GiB` RAM cho `9` container) và `docker system df` (`~2.35 GB` ảnh + volume + cache); thêm bảng yêu cầu cấu hình (OS, CPU/BIOS Virtualization, RAM, Ổ cứng, Cổng mạng, Internet) kèm cách kiểm tra Virtualization vào đầu `HUONG_DAN_CHAY.md`, xuất lại `HUONG_DAN_CHAY.pdf` và push GitHub.
+- File thay đổi: `HUONG_DAN_CHAY.md`, `HUONG_DAN_CHAY.pdf`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: `INLINE_LIST_BUGS: 0`, xuất PDF thành công, `13/13` unit tests đạt `OK`, push thành công lên `main`.
+- Còn lại: Không có.
+
 ### 2026-12-07 15:21 (+07:00) — Mở rộng dữ liệu mẫu dùng chung và hoàn thiện hướng dẫn cài đặt từ máy trắng
 - Việc đã làm: Tạo 4 file SQL mẫu dùng chung `infra/postgres/seed/{order_db,wms_db,crm_db,tms_db}.sql` (`15` SKU, `10` khách hàng, `12` đơn hàng lịch sử); nối `init-dbs.sh`, `docker-compose.yml` và `scripts/reset-db.ps1` dùng chung bộ file này; bổ sung hướng dẫn chi tiết cho máy trắng chưa cài gì (`WSL 2`, `winget install`, `Docker Desktop Settings`, `Python PATH` & `pip`) vào `HUONG_DAN_CHAY.{md,pdf}`.
 - File thay đổi: `infra/postgres/seed/*.sql`, `infra/postgres/init-dbs.sh`, `docker-compose.yml`, `scripts/reset-db.ps1`, `HUONG_DAN_CHAY.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.
