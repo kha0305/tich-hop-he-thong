@@ -1,13 +1,19 @@
 # Nhật ký hoạt động — Tích Hợp Hệ Thống
 
 ## Trạng thái hiện tại (Bàn giao phiên)
-- Đang dừng ở: Đã chuyển đổi toàn bộ tài liệu trong `docs/nguon/` sang `docs/md/`, tạo file hướng dẫn phân tách từng khối tại `docs/nguon/huong-dan-them.txt`, và bổ sung vào `GEMINI.md` (mục 2 và mục 8) luật bắt buộc chỉ đọc tài liệu ở dạng `.md` trong `docs/md/` (tuyệt đối không đọc file dạng khác khi chưa chuyển sang `.md`).
-- File đã xong: `GEMINI.md`, `NHAT_KY_HOAT_DONG.md`, `SO_TAY_KIEM_TRA_BUG.md`, `.gitignore`, `.env.example`, `.dockerignore`, `docker-compose.yml`, `README.md`, bộ `postman/*.json`, `scripts/convert_docs.py`, `tests/test_convert_docs.py`, `docs/nguon/huong-dan-them.txt`, và các bản `.md` trong `docs/md/`.
+- Đang dừng ở: Đã hoàn thành toàn bộ **Case Study 02** (Phân tích nghiệp vụ, Thiết kế kiến trúc tích hợp, Mô hình dữ liệu & Event Schema, Hợp đồng API OpenAPI 3.0), khởi tạo Git và đẩy lên GitHub (`https://github.com/kha0305/tich-hop-he-thong.git`).
+- File đã xong: `GEMINI.md`, `NHAT_KY_HOAT_DONG.md`, `SO_TAY_KIEM_TRA_BUG.md`, `.gitignore`, `.env.example`, `.dockerignore`, `docker-compose.yml`, `README.md`, bộ `postman/*.json`, `scripts/convert_docs.py`, `tests/test_convert_docs.py`, `specs/001-case-study-02/{spec.md,plan.md,tasks.md}`, `docs/architecture/{01-business-analysis.md,02-integration-architecture.md,03-data-model-and-events.md}`, `docs/api/{openapi.yaml,api-contracts.md}`.
 - File đang dở: Không có.
 - Lỗi đang dở: Không có.
-- Bước tiếp theo: Người dùng mở phiên mới để nạp `GEMINI.md` vừa cập nhật, sau đó chốt 5 điểm kỹ thuật (API Gateway, ngôn ngữ Microservices/Dashboard, bố trí PostgreSQL, nhà cung cấp LLM, định dạng bàn giao) rồi bắt đầu lập đặc tả Case Study 02.
+- Bước tiếp theo: Chuyển sang **Case Study 03** (Containerization & Infrastructure Setup): lập spec/plan cho hạ tầng Docker Compose (Kong DB-less `kong.yml`, RabbitMQ + DLQ, PostgreSQL 1 container 4 logical DBs `init.sql`) và code khung các dịch vụ Python FastAPI (`integration-service`, `mock-wms`, `mock-crm`, `mock-tms`).
 
 ## Lịch sử hoạt động
+
+### 2026-12-07 08:25 (+07:00) — Khởi tạo GitHub và hoàn thành Case Study 02 (System Analysis & Architecture)
+- Việc đã làm: Khởi tạo Git cục bộ nhánh `main`, đẩy mốc ban đầu lên `https://github.com/kha0305/tich-hop-he-thong.git`; chốt 5 lựa chọn kỹ thuật vào `GEMINI.md` (Kong DB-less, Python FastAPI + HTML/TailwindCSS/Chart.js, 1 container PostgreSQL chia 4 logical DBs, Gemini API + fallback, bộ tài liệu Markdown + Mermaid + OpenAPI YAML); hoàn thành đặc tả, kế hoạch và bộ tài liệu kiến trúc/dữ liệu/API cho Case Study 02.
+- File thay đổi: `GEMINI.md`, `NHAT_KY_HOAT_DONG.md`, `specs/001-case-study-02/{spec.md,plan.md,tasks.md}`, `docs/architecture/{01-business-analysis.md,02-integration-architecture.md,03-data-model-and-events.md}`, `docs/api/{openapi.yaml,api-contracts.md}`.
+- Kết quả kiểm tra: Kiểm tra tồn tại toàn bộ 8 file mới, `yaml.safe_load` xác nhận `docs/api/openapi.yaml` hợp lệ (`10` paths), `python -m unittest -v tests/test_convert_docs.py` đạt 2/2 (`OK`), push GitHub thành công.
+- Còn lại: Bắt đầu Case Study 03 (Docker Compose + Microservices nền tảng) khi người dùng yêu cầu.
 
 ### 2026-12-07 08:02 (+07:00) — Siết chặt luật bắt buộc chỉ đọc tài liệu dạng Markdown (.md)
 - Việc đã làm: Cập nhật mục 2 và mục 8 trong `GEMINI.md` quy định bắt buộc chuyển mọi tài liệu sang `.md` tại `docs/md/` trước khi đọc và nghiêm cấm đọc trực tiếp tài liệu định dạng khác khi chưa chuyển sang `.md`.
@@ -42,3 +48,4 @@
 ## Bài học rút ra
 - `docker compose config` báo lỗi `services must be a mapping` nếu để `services:` trống chỉ có dòng chú thích; cần giữ `services: {}` khi chưa khai báo container.
 - Có thể dùng `python-docx` (đã có sẵn) và thư viện chuẩn `zipfile` + `xml.etree.ElementTree` để chuyển `.docx` và `.pptx` sang Markdown gọn nhẹ mà không cần cài thêm `pandoc` hay `python-pptx`.
+- Khi phân tách tài liệu kiến trúc giữa Gateway/Client (`/api/v1/products/{sku}/stock`) và System API nội bộ (`/api/v1/wms/inventory/{sku}`), cần chuẩn hóa đồng bộ tên trường (`sku`, `unit_price`, `correlation_id`, `idempotency_key`) giữa `03-data-model-and-events.md` và `openapi.yaml` ngay từ đầu để tránh lệch hợp đồng khi code ở Case Study 03–04.

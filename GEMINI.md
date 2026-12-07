@@ -20,10 +20,14 @@
 - Sửa lỗi theo 4 bước: ghi rõ dòng triệu chứng, tái hiện bằng test thật, nêu nguyên nhân gốc, sửa nhỏ nhất và chạy lại test.
 - Chỉ báo xong khi đã chạy kiểm tra thật (biên dịch, unit/integration test, kiểm tra giao diện nếu có) và rà đủ 16 họ bug.
 
-## 4. Thông tin kỹ thuật dự án (cập nhật khi chốt công nghệ)
-- Ngôn ngữ / Framework: [Chưa thiết lập] (có sẵn Python script chuyển đổi tài liệu tại `scripts/convert_docs.py`).
-- Cấu trúc thư mục dự kiến: `src/`, `tests/`, `docs/` (`docs/nguon/`, `docs/md/`), `specs/`, `postman/`, `scripts/`, `.env.example` (không chứa bí mật thật).
-- Lệnh cài đặt / build / test: [Chưa thiết lập]; kiểm tra chuyển tài liệu `python scripts/convert_docs.py`, chạy test chuyển tài liệu `python -m unittest -v tests/test_convert_docs.py`.
+## 4. Thông tin kỹ thuật dự án (đã chốt cho Case Study 02-04)
+- API Gateway: Kong Gateway Open Source (chế độ DB-less declarative `kong.yml`, plugin JWT + Rate Limiting).
+- Message Broker: RabbitMQ (`rabbitmq:3-management`, Topic Exchange, Retry + Dead Letter Queue).
+- Ngôn ngữ / Framework: Python 3.11+ (FastAPI) cho Integration Services, Mock Legacy Systems và AI Scripts; HTML + TailwindCSS + Chart.js cho CEO Monitoring Dashboard.
+- Cơ sở dữ liệu: PostgreSQL 15+ (1 container PostgreSQL chia 4 database logic độc lập: `order_db`, `wms_db`, `crm_db`, `tms_db` theo mô hình Database per Service, không truy vấn chéo DB).
+- AI / LLM: Gemini API (Free Tier) kèm chế độ fallback nội bộ khi chưa có API key.
+- Cấu trúc thư mục: `src/`, `tests/`, `docs/` (`docs/nguon/`, `docs/md/`, `docs/architecture/`, `docs/api/`), `specs/`, `postman/`, `scripts/`, `.env.example` (không chứa bí mật thật).
+- Lệnh kiểm tra hiện có: đồng bộ tài liệu `python scripts/convert_docs.py`, chạy test chuyển tài liệu `python -m unittest -v tests/test_convert_docs.py`, kiểm tra Docker `docker compose config`.
 
 ## 5. Quy chuẩn tích hợp hệ thống và hợp đồng API
 - Mọi API và luồng tích hợp giữa các hệ thống phải có tài liệu hợp đồng trong `docs/` (endpoint, request/response, mã lỗi chuẩn) trước hoặc song song với lúc viết code.
