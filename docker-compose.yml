@@ -1,0 +1,60 @@
+# Khung Docker Compose cho đồ án Tích Hợp Hệ Thống (Docker Compose v2)
+# Khi chốt case study và công nghệ, bỏ chú thích và chỉnh sửa các service bên dưới.
+
+name: tich-hop-he-thong
+
+networks:
+  integration-net:
+    driver: bridge
+
+volumes:
+  db_data:
+
+# Danh sách service mẫu (xóa `{}` rồi bỏ chú thích khi thêm mã nguồn vào src/)
+services: {}
+  # api-gateway:
+  #   build:
+  #     context: ./src/api-gateway
+  #     dockerfile: Dockerfile
+  #   container_name: thht-api-gateway
+  #   env_file:
+  #     - .env
+  #   ports:
+  #     - "${API_PORT:-8080}:8080"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   networks:
+  #     - integration-net
+  #   restart: unless-stopped
+
+  # core-service:
+  #   build:
+  #     context: ./src/core-service
+  #     dockerfile: Dockerfile
+  #   container_name: thht-core-service
+  #   env_file:
+  #     - .env
+  #   networks:
+  #     - integration-net
+  #   restart: unless-stopped
+
+  # db:
+  #   image: postgres:16-alpine
+  #   container_name: thht-db
+  #   environment:
+  #     POSTGRES_DB: ${DB_NAME:-integration_db}
+  #     POSTGRES_USER: ${DB_USER:-app_user}
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-replace_with_local_password}
+  #   ports:
+  #     - "${DB_PORT:-5432}:5432"
+  #   volumes:
+  #     - db_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-app_user} -d ${DB_NAME:-integration_db}"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - integration-net
+  #   restart: unless-stopped
