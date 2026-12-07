@@ -72,12 +72,6 @@ psql -v ON_ERROR_STOP=1 --username "wms_user" --dbname "wms_db" <<-EOSQL
         order_id VARCHAR(64) NOT NULL,
         processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    INSERT INTO inventory (sku, product_name, unit_price, available_quantity, reserved_quantity)
-    VALUES
-        ('SKU-ITEM-A', 'Áo thun thể thao ABC', 150000, 100, 0),
-        ('SKU-ITEM-B', 'Quần jogger năng động ABC', 280000, 50, 0),
-        ('SKU123', 'Giày chạy bộ ABC Pro', 650000, 30, 0)
-    ON CONFLICT (sku) DO NOTHING;
 EOSQL
 
 psql -v ON_ERROR_STOP=1 --username "crm_user" --dbname "crm_db" <<-EOSQL
@@ -101,11 +95,6 @@ psql -v ON_ERROR_STOP=1 --username "crm_user" --dbname "crm_db" <<-EOSQL
         order_id VARCHAR(64) NOT NULL,
         processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    INSERT INTO customers (customer_id, full_name, phone, points_balance)
-    VALUES
-        ('CUST-8899', 'Nguyễn Văn An', '0901234567', 100),
-        ('WALK-IN', 'Khách lẻ tại cửa hàng', '0000000000', 0)
-    ON CONFLICT (customer_id) DO NOTHING;
 EOSQL
 
 psql -v ON_ERROR_STOP=1 --username "tms_user" --dbname "tms_db" <<-EOSQL
@@ -125,3 +114,8 @@ psql -v ON_ERROR_STOP=1 --username "tms_user" --dbname "tms_db" <<-EOSQL
         processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 EOSQL
+
+psql -v ON_ERROR_STOP=1 --username "order_user" --dbname "order_db" -f /docker-entrypoint-seed/order_db.sql
+psql -v ON_ERROR_STOP=1 --username "wms_user" --dbname "wms_db" -f /docker-entrypoint-seed/wms_db.sql
+psql -v ON_ERROR_STOP=1 --username "crm_user" --dbname "crm_db" -f /docker-entrypoint-seed/crm_db.sql
+psql -v ON_ERROR_STOP=1 --username "tms_user" --dbname "tms_db" -f /docker-entrypoint-seed/tms_db.sql

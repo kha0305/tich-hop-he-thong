@@ -4,17 +4,53 @@ Tài liệu này hướng dẫn chi tiết từng thao tác từ lúc cài trên
 
 ---
 
-## Bước 0. Chuẩn bị phần mềm trên máy
+## Bước 0. Chuẩn bị & Cài đặt cho máy mới tinh (chưa cài gì hết)
 
-### 0.1. Bắt buộc phải có
-- **Windows 10/11 (64-bit)** đã bật WSL 2.
-- **Docker Desktop:** Cài đặt và mở lên cho đến khi góc dưới bên trái hiện **`Engine running`**.
-- **Lưu ý quan trọng:** Bạn **không cần** cài PostgreSQL, RabbitMQ hay Kong lên Windows. Toàn bộ `9` dịch vụ đều tự chạy gọn bên trong Docker.
+### 0.1. Bật WSL 2 (nền tảng bắt buộc cho Docker trên Windows 10/11)
+1. Mở **PowerShell với quyền Administrator** (Chuột phải nút Start -> **Terminal (Admin)** hoặc **Windows PowerShell (Admin)**).
+2. Chạy lệnh sau nếu máy chưa từng bật WSL 2:
 
-### 0.2. Tùy chọn (chỉ cần khi chạy test Python hoặc kiểm thử API thủ công)
-- **Git:** Để tải mã nguồn bằng `git clone`.
-- **Python 3.11 trở lên:** Cần khi chạy bộ test `tests/` hoặc 2 script AIOps (`scripts/aiops/`).
-- **Postman Desktop:** Cần khi muốn bấm gửi từng API thủ công.
+```powershell
+wsl --install
+```
+
+3. Nếu Windows báo cần **Restart** máy để hoàn tất cài WSL 2 thì khởi động lại máy trước khi cài Docker Desktop.
+
+### 0.2. Cài nhanh phần mềm bằng `winget` (khuyên dùng, đỡ bấm tay)
+Mở **PowerShell** (có sẵn trên mọi Windows 10/11) và chạy các lệnh tương ứng:
+
+- **Bắt buộc để chạy hệ thống (Docker + Git):**
+
+```powershell
+winget install -e --id Docker.DockerDesktop
+winget install -e --id Git.Git
+```
+
+- **Tùy chọn (chỉ cài nếu cần chạy test Python / AIOps hoặc bấm API thủ công bằng Postman):**
+
+```powershell
+winget install -e --id Python.Python.3.11
+winget install -e --id Postman.Postman
+```
+
+- *(Nếu máy không dùng được `winget` thì tải file cài trực tiếp tại: Docker Desktop `https://www.docker.com/products/docker-desktop/`, Git `https://git-scm.com/download/win`, Python 3.11 `https://www.python.org/downloads/`, Postman `https://www.postman.com/downloads/`. Khi cài Python bằng file `.exe`, bắt buộc tick vào ô **`Add python.exe to PATH`**.)*
+- **Lưu ý sau khi cài xong:** Đóng cửa sổ PowerShell cũ và mở cửa sổ PowerShell mới để Windows nhận các lệnh `docker`, `git`, `python`.
+
+### 0.3. Cấu hình Docker Desktop chuẩn trước khi chạy lần đầu
+1. Mở **Docker Desktop**. Ở màn hình chào lần đầu, có thể bấm **`Continue without signing in`** (không bắt buộc đăng nhập tài khoản Docker).
+2. Bấm biểu tượng bánh răng **Settings** (góc trên bên phải) và kiểm tra 3 mục sau:
+    - **Settings -> General:** Đảm bảo đang tích **`Use the WSL 2 based engine`** (bắt buộc để container ổn định và CEO Dashboard đọc được `/var/run/docker.sock`). Tùy chọn tích thêm **`Start Docker Desktop when you sign in to your computer`** nếu muốn tự khởi động cùng Windows.
+    - **Settings -> Resources -> Advanced (hoặc Task Manager):** Đảm bảo máy còn trống tối thiểu **4 GB RAM** để `9` container chạy mượt.
+    - **Settings -> Docker Engine:** Giữ nguyên mặc định; nếu bạn có chỉnh gì xong nhớ bấm **Apply & restart**.
+3. Chờ góc dưới bên trái Docker Desktop hiện nhãn xanh **`Engine running`** là sẵn sàng.
+
+### 0.4. Cài thư viện Python (chỉ cần nếu bạn chạy `tests/` hoặc `scripts/aiops/`)
+Nếu chỉ chạy hệ thống qua Docker và mở web Dashboard (`http://localhost:3000`) thì **không cần** bước này. Nếu muốn chạy test Python trên máy Windows:
+
+```powershell
+python -m pip install --upgrade pip
+pip install fastapi uvicorn httpx pydantic pyyaml python-docx
+```
 
 ---
 
@@ -82,18 +118,17 @@ docker compose ps
 
 ---
 
-## Bước 3. Dữ liệu mẫu mặc định trong hệ thống
+## Bước 3. Dữ liệu mẫu phong phú có sẵn trong hệ thống
 
-Khi `abc-postgres` khởi tạo lần đầu (hoặc sau khi chạy `.\scripts\reset-db.ps1`), dữ liệu mẫu như sau:
+Ngay khi `abc-postgres` khởi tạo lần đầu trên máy mới (hoặc sau khi chạy `.\scripts\reset-db.ps1`), hệ thống tự động nạp bộ dữ liệu đầy đủ từ thư mục `infra/postgres/seed/`:
 
-| Hệ thống / Database | Mã dữ liệu | Chi tiết ban đầu |
+| Hệ thống / Database | Số lượng có sẵn | Các mã chính & mục đích test |
 |---|---|---|
-| WMS (`wms_db`) | `SKU-ITEM-A` | Tên: Áo thun thể thao ABC, giá `150.000` VNĐ, tồn kho `100` |
-| WMS (`wms_db`) | `SKU-ITEM-B` | Tên: Quần jogger năng động ABC, giá `280.000` VNĐ, tồn kho `50` |
-| WMS (`wms_db`) | `SKU123` | Tên: Giày chạy bộ ABC Pro, giá `650.000` VNĐ, tồn kho `30` |
-| CRM (`crm_db`) | `CUST-8899` | Khách hàng Nguyễn Văn An, điểm thưởng ban đầu `100` điểm |
-| CRM (`crm_db`) | `WALK-IN` | Khách lẻ tại cửa hàng, điểm ban đầu `0` điểm |
-| Order & TMS | `orders`, `shipments` | Trống (`0` đơn, `0` vận đơn) |
+| WMS (`wms_db.inventory`) | **`15` SKU** | `SKU-ITEM-A` (`100` cái, `150.000đ`), `SKU-ITEM-B` (`50` cái, `280.000đ`), `SKU123` (`30` cái, `650.000đ`), 10 mặt hàng bán lẻ (`SKU-POLO-01` .. `SKU-TOTE-10`), `SKU-LOW-01` (tồn **`3`**, test đặt vượt tồn kho), `SKU-OUT-01` (tồn **`0`**, test hết hàng `409`) |
+| CRM (`crm_db.customers`) | **`10` khách hàng** | `CUST-8899` (Nguyễn Văn An, `100` điểm), `WALK-IN` (`0` điểm), cùng `CUST-1001` .. `CUST-1008` (điểm từ `90` đến `1.250`) |
+| Order / TMS (`order_db`, `tms_db`) | **`12` đơn hàng mẫu** | `ORD-SEED-001` .. `ORD-SEED-010` (`CONFIRMED` kèm vận đơn & giao dịch điểm), `ORD-SEED-011` (`ACCEPTED`, đang giữ hàng `RESERVED`), `ORD-SEED-012` (`FAILED`, đã nhả hàng `RELEASED` & hủy vận đơn `CANCELLED`) |
+
+Nhờ `12` đơn hàng mẫu trải trong 10 phút gần nhất, khi vừa mở **CEO Dashboard (`http://localhost:3000`)**, biểu đồ lưu lượng đơn/phút và các ô KPI sẽ có sẵn số liệu ngay lập tức.
 
 Để khôi phục toàn bộ dữ liệu về đúng bảng trên trong 1 giây bất kỳ lúc nào, mở PowerShell tại thư mục gốc chạy:
 
@@ -110,11 +145,11 @@ Khi `abc-postgres` khởi tạo lần đầu (hoặc sau khi chạy `.\scripts\r
 3. Thực hiện lần lượt 5 kịch bản ngay trên màn hình:
 
 ### Kịch bản 1 — Đặt hàng chuẩn (Sync giữ kho + Async RabbitMQ)
-1. Nhìn số liệu ban đầu: `SKU-ITEM-A: 100`, `Điểm CRM: 100`, `Tổng đơn hàng: 0`.
+1. Nhìn số liệu ban đầu: `SKU-ITEM-A: 100`, `Điểm CRM: 100`, `Tổng đơn hàng: 12` (`CONFIRMED: 10 | ACCEPTED: 1 | FAILED: 1`).
 2. Bấm nút **`Scenario 1: Tạo đơn hàng chuẩn`**.
 3. Kết quả quan sát:
     - Khung **Nhật ký kết quả kịch bản gần nhất** trả về mã trạng thái `202` và `"live_status": "CONFIRMED"`.
-    - Sau tối đa 3 giây (SSE tự cập nhật, không cần F5): **Tổng đơn hàng** tăng `1`, `SKU-ITEM-A` giảm còn `99`, điểm `CUST-8899` tăng lên `115` (`150.000 // 10.000 = +15` điểm).
+    - Sau tối đa 3 giây (SSE tự cập nhật, không cần F5): **Tổng đơn hàng** tăng từ `12` lên `13`, `SKU-ITEM-A` giảm còn `99`, điểm `CUST-8899` tăng lên `115` (`150.000 // 10.000 = +15` điểm).
 
 ### Kịch bản 2 — Tra cứu tồn kho & Rate Limiting Kong (`429`)
 1. Bấm nút **`Scenario 2: Spam 50 Request (429)`**.

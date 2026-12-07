@@ -1,13 +1,19 @@
 # Nhật ký hoạt động — Tích Hợp Hệ Thống
 
 ## Trạng thái hiện tại (Bàn giao phiên)
-- Đang dừng ở: Đã hoàn thành toàn bộ **Case Study 02, Case Study 03 và Case Study 04 (`T01`–`T06`)**. Toàn bộ `9/9` container trên Docker Compose đang chạy ở trạng thái `healthy`, đạt `18/18` kiểm thử (unit + E2E thật qua Kong & Dashboard), kiểm thử giao diện CEO Dashboard bằng Chrome headless (`0` lỗi console `SEVERE`, không tràn layout ở desktop/mobile) và xuất báo cáo `docs/test-report/TEST-REPORT.md`.
-- File đã xong: Toàn bộ `src/{integration-service,mock-wms,mock-crm,mock-tms,ai-service,dashboard-service}/**`, `infra/**`, `scripts/{convert_docs.py,reset-db.ps1,aiops/{testgen.py,aiops.py}}`, `tests/{test_convert_docs.py,test_case_study_03_services.py,test_case_study_04_services.py,test_e2e_docker.py}`, `docs/{architecture,api,test-report}/**`, `postman/**`, `specs/{001-case-study-02,002-case-study-03,003-case-study-04}/**`, `docker-compose.yml`, `.env.example`, `README.md`.
+- Đang dừng ở: Đã hoàn thành mở rộng dữ liệu mẫu (`15` SKU, `10` khách hàng, `12` đơn hàng đồng bộ 4 DB dùng chung cho cả khởi tạo mới và `reset-db.ps1`), cập nhật hướng dẫn cài máy trắng (`WSL 2`, `winget`, `Docker Desktop Settings`, `Python`) ra `HUONG_DAN_CHAY.{md,pdf}`, kiểm chứng `docker compose down -v && up -d --build` (`9/9` `healthy`) và đạt `18/18` tests (`OK`).
+- File đã xong: Toàn bộ mã nguồn, hạ tầng Docker, bộ seed `infra/postgres/seed/**`, `scripts/{init-env.bat,init-env.ps1,reset-db.ps1,convert_docs.py,aiops/*}`, `HUONG_DAN_CHAY.{md,pdf}`, `docs/**`, `tests/**`, `postman/**`.
 - File đang dở: Không có.
-- Lỗi đang dở: Không có (2 lỗi UI phát hiện khi chạy Chrome headless đã được sửa, build lại và ghi đủ 4 mục vào `SO_TAY_KIEM_TRA_BUG.md`).
-- Bước tiếp theo: Người dùng có thể mở `http://localhost:3000` (CEO Dashboard), `http://localhost:15672` (RabbitMQ UI), nhập `GEMINI_API_KEY` vào `.env` nếu muốn dùng LLM thật thay cho fallback, hoặc yêu cầu rà soát/commit lên GitHub.
+- Lỗi đang dở: Không có.
+- Bước tiếp theo: Sẵn sàng bảo vệ đồ án hoặc cài đặt nhanh trên máy mới theo `HUONG_DAN_CHAY.pdf`.
 
 ## Lịch sử hoạt động
+
+### 2026-12-07 15:21 (+07:00) — Mở rộng dữ liệu mẫu dùng chung và hoàn thiện hướng dẫn cài đặt từ máy trắng
+- Việc đã làm: Tạo 4 file SQL mẫu dùng chung `infra/postgres/seed/{order_db,wms_db,crm_db,tms_db}.sql` (`15` SKU, `10` khách hàng, `12` đơn hàng lịch sử); nối `init-dbs.sh`, `docker-compose.yml` và `scripts/reset-db.ps1` dùng chung bộ file này; bổ sung hướng dẫn chi tiết cho máy trắng chưa cài gì (`WSL 2`, `winget install`, `Docker Desktop Settings`, `Python PATH` & `pip`) vào `HUONG_DAN_CHAY.{md,pdf}`.
+- File thay đổi: `infra/postgres/seed/*.sql`, `infra/postgres/init-dbs.sh`, `docker-compose.yml`, `scripts/reset-db.ps1`, `HUONG_DAN_CHAY.{md,pdf}`, `NHAT_KY_HOAT_DONG.md`.
+- Kết quả kiểm tra: Chạy `docker compose down -v && docker compose up -d --build` khởi tạo mới `9/9` container `healthy`; xác nhận DB có `15` SKU, `10` khách hàng, `12` đơn, `11` vận đơn; `RUN_E2E=1 python -m unittest discover -s tests -v` đạt `18/18` (`OK`, `16.251s`); `scripts/reset-db.ps1` hoạt động sạch.
+- Còn lại: Không có.
 
 ### 2026-12-07 15:12 (+07:00) — Tạo tài liệu hướng dẫn chạy và kiểm thử từng bước (`HUONG_DAN_CHAY.{md,pdf}`)
 - Việc đã làm: Tạo `HUONG_DAN_CHAY.md` và xuất bản `HUONG_DAN_CHAY.pdf` đầy đủ từ Bước 0 đến Bước 7 (cài máy mới, `init-env.bat`, Docker Desktop chuột & lệnh, dữ liệu mẫu, hướng dẫn chi tiết 5 kịch bản trên CEO Dashboard, Postman từng bước, test tự động, RabbitMQ UI, AIOps và bảng xử lý sự cố); cập nhật liên kết trong `README.md`.
